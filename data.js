@@ -1,0 +1,332 @@
+// Regras do Frostborn RPG resumidas para o criador de ficha.
+// A = atributos: F = FERRO, S = SANGUE, M = MENTE, V = VOZ
+var FB = {};
+
+FB.ATTR = { F: 'FERRO', S: 'SANGUE', M: 'MENTE', V: 'VOZ' };
+FB.ATTR_HINT = {
+  F: 'Força, resistência, Vida. Ataque com armas pesadas.',
+  S: 'Agilidade, pontaria, furtividade, Defesas e Iniciativa.',
+  M: 'Conhecimento, percepção, vontade. Magias conhecidas no início.',
+  V: 'Influência, liderança, enganação, conversa.'
+};
+
+// opts: pares [principal(+2), secundário(+1)]. null = livre (humano)
+FB.RACAS = [
+  { id: 'nenhuma', n: 'Sem raças (regra básica)', d: 'Todos os atributos começam em 1. Sem Raiz nem Maldição.', opts: null, raizes: [], mald: '' },
+  { id: 'humano', n: 'Humano', d: 'O Perseverante. Maioria do continente; outros povos te olham como intruso.', opts: 'livre',
+    raizes: [
+      { n: 'Teimosia do Vale', d: '1x por dia, ao cair a 0 de Vida por frio ou dano físico, fica com 1 de Vida (precisa gritar algo).' },
+      { n: 'Bravura', d: '+2 em todos os testes de MENTE contra medo.' }],
+    mald: 'Ganância Glacial: sempre testa MENTE Dif. 18 diante de grandes riquezas sem dono ou item raro; falha = compulsão de pegar.' },
+  { id: 'elfo', n: 'Elfo', d: 'Filho da Geada Eterna. Não envelhece, mas congela por dentro.', opts: [['S', 'M'], ['M', 'S']],
+    raizes: [
+      { n: 'Visão de Neve', d: 'Enxerga 18 m em nevasca como de dia; não fica cego por reflexo de neve; +3 em Rastrear na neve.' },
+      { n: 'Sangue Raro', d: 'Ignora o Frio Leve, mas é vulnerável a Fogo Verdadeiro.' },
+      { n: 'Magia Natural', d: '+2 em testes de magia de Raio e Raiz.' }],
+    mald: 'Ao tirar Ruína (3-4 natural), ganha +1 Sombrio extra.' },
+  { id: 'anao', n: 'Anão', d: 'Forjado no Frio. 1,30 m de músculo.', opts: [['F', 'V'], ['F', 'M']], desloc: -3,
+    raizes: [
+      { n: 'Corpo de Fornalha', d: 'RD +2 natural contra dano físico (ou fogo, à escolha) que soma com armadura. Se escolher fogo, conta como fonte de Calor para aliados a 1,5 m.', rd: 2 },
+      { n: 'Ferreiro Nato', d: 'Vantagem no Ofício Ferreiro e em consertos. Encantamentos contra frio custam 20% menos.' },
+      { n: 'Resistência dos Ermos', d: '+4 em testes contra Frio Mortal e veneno de fungo.' }],
+    mald: '-3 m de movimento. Nunca tira armadura pesada se puder. -1 SANGUE para furtividade e natação. Afunda no gelo fino.' },
+  { id: 'meioorc', n: 'Meio-orc', d: 'Quebra-Gelo. 2 m, presas, pele cinzenta.', opts: [['F', 'S']],
+    raizes: [
+      { n: 'Fúria Quente', d: '1x por cena, ao tomar dano de frio ou ficar com metade da Vida: Fúria por 2 rodadas, +1D6 dano corpo a corpo, imune a medo e ignora até o Frio Médio.' },
+      { n: 'Cheiro de Sangue', d: 'Fareja sangue a 30 m na neve. +2 em VOZ para intimidar.' }],
+    mald: 'Confundido com servo de Vorthas: vilas fazem MENTE Dif. 12 ou te expulsam. -1 VOZ em vilas humanas. Elfos te odeiam.' },
+  { id: 'diminuto', n: 'Diminuto', d: 'Pés-Leves da Neve. 90 cm, pés enormes.', opts: [['S', 'V']], vida: -3,
+    raizes: [
+      { n: 'Passo Leve', d: 'Não sofre terreno difícil de neve, não aciona gelo fino, +3 furtividade na neve.' },
+      { n: 'Sorte do Pequeno', d: '1x por dia pode rolar de novo uma Ruína (3-4 natural).' },
+      { n: 'Resistência Diminuto', d: '+2 contra Frostbound e medo.' }],
+    mald: 'Vida máxima -3. Armas pesadas dão -2 e armadura sob medida custa o dobro. Ganha Exaustão de Frio 2x mais rápido.' },
+  { id: 'meiodragao', n: 'Meio-dragão', d: 'Brasa de Gelo ou Fogo. Humano com sangue de dragão.', opts: [['F', 'S'], ['F', 'M']], piso: 2, comida: 2,
+    raizes: [
+      { n: 'Sopro Ancestral', d: '1x por cena, cone de 6 m, 2D6+FERRO do tipo escolhido (SANGUE Dif. 14 para metade). Depois fica com 1 Exaustão por 1 rodada.', sopro: true },
+      { n: 'Pele Diamantina', d: '+2 em Defesas (natural, não soma com Pele de Casca). RD 2 contra fogo ou frio, conforme seu tipo.', def: 2 }],
+    mald: 'Precisa de 2x comida e calor. Apaga/acende fogo pequeno quando nervoso. Caçado por Vorthas e humanos. Começa com 2 de Sombrio e nunca desce disso.' },
+  { id: 'goblin', n: 'Goblin', d: 'Rato da Fenda. 1 m, vive nos esgotos térmicos.', opts: [['S', 'M']], vida: -3,
+    raizes: [
+      { n: 'Sobrevivente de Buraco', d: '+4 furtividade em ruínas, túneis e escombros. Cabe numa mochila. Visão no escuro 12 m.' },
+      { n: 'Gambiarra', d: 'Com 10 min e sucata, conserta arma comum quebrada de forma improvisada (MENTE Dif. 12).' },
+      { n: 'Mordida de Rato', d: 'Mordida 1D6+SANGUE; alvo faz FERRO 14 ou pega Podridão Goblinóide (-2 FERRO e SANGUE).' }],
+    mald: '-2 VOZ com humanos, anões e elfos. Medo de cavalo. Vida máxima -3. Sozinho no frio por 1h: MENTE Dif. 12 ou +1 Sombrio. Exaustão de Frio 2x mais rápido.' },
+  { id: 'centauro', n: 'Centauro', d: 'Filho da Tundra. Corpo de cavalo coberto de pelo.', opts: [['F', 'S']],
+    raizes: [
+      { n: 'Cavalgar a Tundra', d: 'Deslocamento 12 m na neve e 15 m em planície. Leva 1 aliado médio ou 2 pequenos. Mochila carrega 30 tipos/30 unidades.', desl: 12 },
+      { n: 'Coice de Avalanche', d: 'Ataque traseiro 1D8+FERRO; alvo faz FERRO 14 ou cai.' },
+      { n: 'Resist. Frio +1', d: 'Ignora até o Frio Médio. Você nasceu lá fora.', rf: 1 }],
+    mald: 'Não entra em casas, cavernas ou portas normais sem espremer (FERRO Dif. 13). Armadura custa 3x. Não escala, nada nem usa corda. Afunda no gelo fino.' },
+  { id: 'meiogigante', n: 'Meio-gigante', d: 'Filho do Inverno Antigo. 2,10 a 2,40 m.', opts: [['F', 'M'], ['F', 'V']], piso: 2,
+    raizes: [
+      { n: 'Corpo de Montanha', d: 'Conta como um tamanho maior para carregar, empurrar e quebrar portas e gelo. Vantagem em FERRO para escapar de Agarrado/Imobilizado por gelo.' },
+      { n: 'Linhagem Yotun', d: 'Precisa do dobro de comida, mas com 4h+ sem Calor testa FERRO Dif. 14 com vantagem.', comida: 2 }],
+    mald: 'Armadura comum não serve: a sua custa o dobro e leva 1 dia. Desvantagem em SANGUE em lugares apertados. Começa com 2 de Sombrio e nunca desce disso.' }
+];
+
+// Ofícios: n, cat, bônus (+3 para...), moedas iniciais
+FB.OFICIOS = [
+  ['Caçador', 'Sobrevivência', 'Rastrear e emboscar', 10],
+  ['Pescador Glacial', 'Sobrevivência', 'Achar água e comida no gelo', 5],
+  ['Guia da Tundra', 'Sobrevivência', 'Não se perder, achar rota segura', 10],
+  ['Lenhador', 'Sobrevivência', 'Fazer e manter fogo', 5],
+  ['Coletor', 'Sobrevivência', 'Achar comida, não comer veneno', 5],
+  ['Pastor das Neves', 'Sobrevivência', 'Lidar com animais no frio', 5],
+  ['Ferreiro', 'Mão', 'Reparar e improvisar metal', 4],
+  ['Carpinteiro', 'Mão', 'Construir e reforçar madeira', 4],
+  ['Curtidor / Coureiro', 'Mão', 'Fazer roupa que protege do frio', 4],
+  ['Cozinheiro de Campo', 'Mão', '1 ração vira 2 refeições fracas', 8],
+  ['Alquimista de Sebo', 'Mão', 'Combustível e remédio improvisado', 4],
+  ['Forjador da Tundra', 'Mão', 'Armas de osso, dente e gelo', 8],
+  ['Curandeiro', 'Social', 'Curar e diagnosticar', 6],
+  ['Negociador', 'Social', 'Barganhar', 3],
+  ['Ladrão', 'Social', 'Furtividade e mãos leves', 6],
+  ['Menestrel / Contador de Histórias', 'Social', 'Acalmar grupos, ganhar abrigo', 3],
+  ['Juiz de Vila', 'Social', 'Costumes, disputas, autoridades', 6],
+  ['Soldado de Muralha', 'Guerra', 'Resistir ao medo, fortificar, estratégia (+3 Iniciativa)', 10],
+  ['Batedor', 'Guerra', 'Mover-se sem ser visto ou ouvido', 12],
+  ['Carrasco / Executor', 'Guerra', 'Intimidar; dano pesado em alvo caído', 8],
+  ['Arqueiro de Vigia', 'Guerra', 'Tiros até 18 m (+3 Iniciativa)', 10],
+  ['Frioleiro', 'Mágico', 'Resistir a efeitos de gelo', 3, 'gelo'],
+  ['Esfolador', 'Mágico', 'Lidar com caça', 4, 'carne'],
+  ['Velador', 'Mágico', 'Conhecimento sobre mortos e mortos-vivos', 3, 'sussurro'],
+  ['Riscador', 'Mágico', '+1 em ofícios de escrita; marcado na pele', 0, 'runa'],
+  ['Braseiro', 'Mágico', 'Criar e manter fogo (-3 social em vila que odeia fogo)', 0, 'heresia'],
+  ['Germinante', 'Mágico', 'Testes ligados à natureza', 4, 'raio']
+].map(function (o) { return { n: o[0], cat: o[1], b: o[2], m: o[3], cam: o[4] || null }; });
+
+// Caminhos de magia. Magia: [nome, círculo, custo, alcance/duração, efeito resumido]
+FB.CAMINHOS = {
+  gelo: { n: 'Gelo Eterno', of: 'Frioleiro', a: 'M', marca: 'Pontas dos dedos sempre esbranquiçadas',
+    custo: 'Se funcionar: MENTE vs Dif. 10+Sombrio; falha = Exaustão de Frio',
+    regra: 'Dano = MENTE + dano da magia. +2 no Frio Severo, +4 no Extremo. Quem falha contra seu gelo fica Frostbound (metade do movimento, desvantagem em SANGUE, 1D6 frio por turno até FERRO 12). Caminho de Vorthas: mal visto por todos.',
+    mag: [
+      ['Toque da Geada', 1, 'MENTE 10+Sombr.', 'Toque', '1D10 frio; FERRO 14 ou -3 m de movimento'],
+      ['Passo sobre Gelo Fino', 1, 'MENTE 10+Sombr.', 'Toque, 1 h', 'Você e 3 aliados andam sobre gelo e neve sem afundar'],
+      ['Sopro Frio', 1, 'MENTE 10+Sombr.', 'Cubo 3 m, 3 turnos', 'Neblina gélida: os outros têm desvantagem para ver'],
+      ['Preservar no Gelo', 1, 'MENTE 10+Sombr.', 'Toque, 7 dias', 'Conserva 10 kg de comida ou apaga fogo pequeno'],
+      ['Armadura de Estalactite', 2, 'MENTE 10+Sombr.', 'Pessoal, 1 h', 'RD 3 (corte/perf./frio); quem te bate toma 1D6 frio'],
+      ['Ponte de Gelo', 2, 'MENTE 10+Sombr.', '12 m, 10 min', 'Ponte ou rampa que aguenta o grupo e um trenó'],
+      ['Correntes de Gelo', 2, 'MENTE 10+Sombr.', '3 m', 'SANGUE 14 ou Preso; 2D6 por turno até quebrar'],
+      ['Espelho de Geada', 2, 'MENTE 10+Sombr.', '9 m, 1 min', 'Vê através de parede, porta ou curva'],
+      ['Lâmina do Inverno', 3, 'MENTE 10+Sombr.', 'Pessoal, 5 turnos', 'Espada de gelo: 2D10 frio, Desafio em 16-18'],
+      ['Coração Lento', 3, 'MENTE 10+Sombr.', 'Toque, 8 h', 'Moribundo hiberna sem piorar'],
+      ['Aura da Coroa Gélida', 3, 'MENTE 10+Sombr.', '4,5 m, 3 rodadas', 'Terreno difícil; 2D6 frio e SANGUE 16 ou Frostbound'],
+      ['Chuva de Estilhaços', 3, 'MENTE 10+Sombr.', '18 m, raio 6 m', 'SANGUE 16 ou 3D6 frio e Lento (metade se passar)'],
+      ['Prisão de Gelo Profundo', 4, 'MENTE 10+Sombr.', '15 m', 'FERRO 18 ou preso em gelo; 3 turnos = morte'],
+      ['Trono do Silêncio', 4, 'MENTE 10+Sombr.', '9 m, 10 min', 'Silêncio total; anula fogo de Círculo 3 ou menor'],
+      ['Legião Congelada', 4, 'MENTE 10+Sombr.', 'Ao redor, 1 h', 'Ergue 1D6 cadáveres como Caminhantes de Gelo'],
+      ['Exílio Branco', 4, 'MENTE 10+Sombr.', '12 m', 'MENTE 18 ou é levado pela nevasca até 90 m'],
+      ['Aura do Inverno Sem Fim', 5, 'MENTE 10+Sombr.', 'Pessoal, 1 min', 'Vira Vorthas: aura 2D6 frio + Frostbound, RD +10'],
+      ['Avalancha Dirigida', 5, 'MENTE 10+Sombr.', '60 m, área 12 m', '6D6 físico/frio; SANGUE 18 ou soterrado'],
+      ['Fim do Verão', 5, 'MENTE 10+Sombr.', 'Raio 180 m, 1 h', 'Nevasca: FERRO 18 por rodada ou 1D6 frio'],
+      ['Nome Congelado', 5, 'MENTE 10+Sombr.', '1 dia', 'Ninguém lembra o nome de uma criatura ou lugar']
+    ] },
+  carne: { n: 'Carne & Sangue', of: 'Esfolador', a: 'F', marca: 'Cicatrizes finas nas palmas que doem no frio',
+    custo: 'Paga Vida (sua; do alvo custa o dobro) ou Sombrio, mesmo se falhar',
+    regra: 'Curas somam VOZ. Costurar Ferida fora de combate até 3x por dia por alvo. Ruína dá uma Cicatriz.',
+    mag: [
+      ['Costurar Ferida', 1, '1D4 Vida', 'Toque', 'Cura 1D8 + VOZ'],
+      ['Estancar', 1, '1D4 Vida', 'Toque', 'Para sangramento e tira Ferido por sangramento'],
+      ['Gosto do Sangue', 1, '2 Vida', 'Toque', 'Prova sangue de cadáver e vê seus últimos 30 s'],
+      ['Provar a Doença', 1, '1D4 Vida', 'Toque', 'Detecta veneno, doença ou podridão'],
+      ['Empréstimo de Carne', 2, '2D6 Vida', 'Toque', 'Você perde o custo e o alvo cura o dobro'],
+      ['Remendar Osso', 2, '1D6 Vida', 'Toque', 'Osso quebrado volta ao lugar, cura em 1 dia'],
+      ['Endurecer Pele', 2, '1D6 Vida', 'Toque, 1 h', 'Alvo ganha RD 3'],
+      ['Fome Compartilhada', 2, '1D6 Vida', 'Toque', 'Tira 1 Exaustão Comum do aliado e passa a você'],
+      ['Segundo Coração', 3, '2D6 Vida +1 Sombr.', 'Toque, 24 h', 'Alvo não morre a 0 de Vida; +5 Vida máx.'],
+      ['Pele de Outro', 3, '2D6 Vida', 'Pessoal, 1 h', 'Copia aparência e voz de quem teve o sangue provado'],
+      ['Marionete de Sangue', 3, '1D6 Vida', '9 m', 'FERRO oposto: 1D8 dano e controla 1 ação do alvo'],
+      ['Sangue Fervente', 3, '2D6 Vida', 'Toque, 3 rodadas', 'Aliado: +2 FERRO, +1D6 dano, ignora Frio Médio'],
+      ['Retorno Cobrado', 4, '2D6+2 Vida +2 Sombr.', 'Toque', 'Traz morto há até 7 dias com 1 de Vida'],
+      ['Trocar o Ferimento', 4, '2D6+2 Vida', 'Toque', 'Passa doença ou ferida de uma criatura a outra'],
+      ['Exército de Retalhos', 4, '2D6 Vida', '1 h', '3+ cadáveres viram amálgama Grande (25 Vida)'],
+      ['Corpo Reserva', 4, '2D6+2 Vida', 'Ritual 1 h, 7 dias', 'Cultiva um corpo vazio e sem alma'],
+      ['Negar a Morte', 5, '4D6 Vida', 'Toque', 'Revive quem morreu neste turno; você envelhece'],
+      ['Reescrever o Corpo', 5, '3D6 Vida +1 Sombr.', 'Ritual 1 noite', 'Muda aparência ou idade de vez'],
+      ['Forma da Carne Perfeita', 5, '3D6 Vida +2 Sombr.', 'Pessoal, 24 h', '+3 FERRO e SANGUE, cura todas as feridas'],
+      ['Banquete do Coração', 5, '3D6 Vida +1 Sombr.', '24 h', 'Come um coração: memória e +3 num Ofício dele']
+    ] },
+  sussurro: { n: 'Sussurro dos Mortos', of: 'Velador', a: 'V', marca: 'Voz baixa, hálito sempre frio',
+    custo: 'Eco: na noite seguinte, 1-2 no 1D6 = um espírito vem cobrar',
+    regra: 'Enquanto o Eco não se resolve, não recupera Vida nem Sombrio. Seu Sombrio é quantos mortos te seguem (o Coro): no 10, ainda tem uma última chance.',
+    mag: [
+      ['Ouvir os Ossos', 1, 'Eco', 'Toque', 'Crânio responde 3 perguntas de sim ou não'],
+      ['Última Palavra', 1, 'Eco', 'Local da morte', 'Ouve o último som de quem morreu (até 7 dias)'],
+      ['Luz do Velório', 1, 'Eco', 'Raio 12 m', 'Chama pálida revela mortos, espíritos e invisíveis'],
+      ['Farejar Sepultura', 1, 'Eco', '90 m, 1 h', 'Sabe a direção do cadáver ou espírito mais próximo'],
+      ['Máscara do Falecido', 2, 'Eco', 'Pessoal, 10 min', 'Assume aparência, voz e 1 memória de um morto'],
+      ['Carta aos Mortos', 2, 'Eco', 'Sepultura', 'Envia mensagem a um espírito, que pode responder'],
+      ['Contrato Curto', 2, 'Eco', '1 h', 'Espírito te dá +3 num Ofício'],
+      ['Véu de Cinzas', 2, 'Eco', 'Pessoal, 1 h', 'Mortos-vivos fracos não te atacam'],
+      ['Exército de Sussurros', 3, 'Eco', '90 m, 10 min', 'Espíritos exploram e contam o que há na área'],
+      ['Testemunha Morta', 3, 'Eco', 'Local', 'Espírito reencena os últimos 10 min de uma cena'],
+      ['Âncora de Alma', 3, 'Eco', 'Toque, 3 rodadas', 'Moribundo não morre e pode agir'],
+      ['Banquete Silencioso', 3, 'Eco', '10 min', 'Até 3 mortos conversam com o grupo'],
+      ['Júri dos Condenados', 4, 'Eco', '12 m', 'MENTE 16 ou Aterrorizado e confessa tudo'],
+      ['Chamar o Ancestral', 4, 'Eco', '1 dia', 'Ancestral dá conselho e +3 num Ofício'],
+      ['Possessão Consentida', 4, 'Eco', 'Pessoal, 10 min', 'Memórias e +3 num Ofício de um espírito'],
+      ['Prisão de Alma', 4, 'Eco', 'Até 30 dias', 'Prende um espírito num objeto'],
+      ['Abrir a Cova Coletiva', 5, 'Eco', '9 m, raio 4,5 m', 'Mãos de mortos prendem; 5D6 frio nos vivos'],
+      ['Corte dos Reis Mortos', 5, 'Eco', 'Região', 'Mortos importantes julgam uma causa'],
+      ['O Nome Verdadeiro do Fim', 5, 'Eco', '15 m, 24 h', 'Comanda todos os mortos à vista'],
+      ['Apagar o Morto', 5, 'Eco', 'Alvo', 'Apaga um espírito ou morto-vivo menor da existência']
+    ] },
+  runa: { n: 'Runa Quebrada', of: 'Riscador', a: 'M', marca: 'Runas surgem na pele ao usar magia',
+    custo: 'Fratura só em sucesso de Círculo 3+ (1 ou 2)',
+    regra: '+1 na conjuração a cada 3 de Sombrio. A cada 3 Fraturas, um Efeito de Mundo permanente. Proibida e mal vista.',
+    mag: [
+      ['Quebrar a Sorte', 1, '-', '12 m', 'Próximo teste do aliado rola 5D6 e fica com os 3 maiores'],
+      ['Passo Errado', 1, '-', '6 m', 'Troca de lugar com objeto pequeno ou aliado'],
+      ['Palavra Mal Escrita', 1, '-', 'Alvo', 'MENTE 12 ou alvo esquece 1 Ofício por 1D6 h'],
+      ['Eco Trocado', 1, '-', '18 m, 10 min', 'Sua voz e seus sons saem de outro ponto'],
+      ['Desarmar o Acaso', 2, '-', 'Toque', 'Quebra arma ou armadura mundana'],
+      ['Peso Mentiroso', 2, '-', 'Toque, 1 h', 'Objeto pesa 10x menos ou 10x mais'],
+      ['Recusar a Porta', 2, '-', 'Toque, 10 min', 'Porta ou fechadura vira atravessável'],
+      ['Atrasar a Queda', 2, '-', '12 m, 1 min', 'Cai devagar como folha, sem dano'],
+      ['Quebrar o Contrato', 3, '1 Fratura', '12 m', 'Cancela magia de Círculo 1-2; conjurador toma 3D8'],
+      ['Porta para Ontem', 3, '1 Fratura', '1 min', 'Atravessa para o lugar como era ontem'],
+      ['Mentira que Vira Verdade', 3, '1 Fratura', '1 h', 'Uma mentira pequena vira verdade'],
+      ['Nome Emprestado', 3, '1 Fratura', '1 dia', 'Todos te tratam como outra pessoa'],
+      ['Roubar o Número', 4, '1 Fratura', '18 m, 24 h', 'Rouba o próximo Desafio natural do alvo'],
+      ['Quebrar o Juramento', 4, '1 Fratura', 'Alvo', 'Cancela pacto ou maldição de Círculo 3 ou menor'],
+      ['Desfazer o Nome', 4, '1 Fratura', '24 h', 'Ninguém lembra o nome de um objeto'],
+      ['Inverter a Causa', 4, '1 Fratura', '12 m, 1 rodada', 'A consequência vem antes da causa'],
+      ['Quebrar a Realidade', 5, '2 Fraturas', '1 turno', 'Quebra 1 regra do sistema'],
+      ['Apagar um Dia', 5, '2 Fraturas', 'Região pequena', 'Apaga um dia da memória e dos registros'],
+      ['Runa Final: Fim do Inverno', 5, '2 Fraturas', '9 km, 1D6 dias', 'O inverno para; volta em dobro, +3 Sombrio'],
+      ['Trocar as Vidas', 5, '2 Fraturas', 'Alvo', 'Troca de destino com quem morreria']
+    ] },
+  heresia: { n: 'Heresia Ardente', of: 'Braseiro', a: 'F', marca: 'Cheiro leve de fumaça que nunca sai',
+    custo: '+1 Brasa por magia (máx. 8); Ruína = Brasa dobrada',
+    regra: 'Brasa 2-4: -2 MENTE e SANGUE; 5-7: 1D6 fogo por turno em você; 8: vira tocha viva. Tira Brasa com 4 h de descanso sem calor. Fogo é a melhor arma contra Vorthas.',
+    mag: [
+      ['Acender', 1, '+1 Brasa', '15 m', 'Acende inflamável; Fogo Morto vira Vivo'],
+      ['Marca de Brasa', 1, '+1 Brasa', 'Toque', '1D6+FERRO Fogo Vivo, pode incendiar'],
+      ['Calor de Bolso', 1, '+1 Brasa', '24 h', 'Pedra quente: fonte de Calor para 2'],
+      ['Visão do Braseiro', 1, '+1 Brasa', 'Pessoal, 1 min', 'Vê o calor através de névoa e nevasca'],
+      ['Arma Escaldante', 2, '+1 Brasa', 'Toque, 3 rodadas', 'Arma +1D6 Fogo Vivo (+5 contra Vorthas)'],
+      ['Círculo de Cinzas', 2, '+1 Brasa', 'Raio 6 m', 'Área livre de frio e de criaturas de gelo'],
+      ['Sopro de Fogo', 2, '+1 Brasa', '6 m ou linha 12 m', '2D8+VOZ fogo; SANGUE 14 ou em chamas'],
+      ['Derreter', 2, '+1 Brasa', 'Toque, 15 m', 'Derrete gelo não mágico na hora'],
+      ['Manto de Fagulhas', 3, '+1 Brasa', 'Pessoal, 1 min', 'Quem te acerta toma 1D8 fogo'],
+      ['Fênix de Trapo', 3, '+1 Brasa', '10,5 km', 'Pássaro leva mensagem e explode (2D6)'],
+      ['Forja Rápida', 3, '+1 Brasa', 'Toque', 'Conserta ou reforja arma (+1D dano)'],
+      ['Expurgo', 3, '+1 Brasa', 'Toque', 'Tira Frostbound e cura 3D6'],
+      ['Coluna de Fogo Verdadeiro', 4, '+1 Brasa', '30 m', '4D10 Fogo Verdadeiro; servos do Inverno perdem RD'],
+      ['Coração da Fornalha', 4, '+1 Brasa', '9 m, 3 rodadas', 'Ignora frio e medo; aliados +2 FERRO'],
+      ['Queimar Sombrio', 4, '+1 Brasa', 'Toque', 'Tira até 2 Sombrio (1x por semana)'],
+      ['Marca do Herege', 4, '+1 Brasa', 'Permanente', 'Vira fonte de calor; Sombrio ganho -1'],
+      ['Runa Final: Nascer do Sol', 5, '+1 Brasa', '30 m', '6D12 Fogo Verdadeiro em tudo ao redor'],
+      ['Incendiar o Inverno', 5, 'Todas as Brasas +2 Sombr.', '1,5 km, 1 ano', 'O inverno acaba na região'],
+      ['Negar o Frio', 5, '+1 Brasa', '300 m, 1 dia', 'Sem frio nem Frostbound: é verão']
+    ] },
+  raio: { n: 'Raio e Raiz', of: 'Germinante', a: 'M', marca: 'Unhas escuras cor de terra',
+    custo: 'Paga Vida mesmo se falhar; volta só na 2ª noite',
+    regra: '+2 em floresta durante tempestade. Desafio: dobra alcance, dano ou duração e não paga Vida. Ruína: Surto Selvagem (1D8).',
+    mag: [
+      ['Toque de Raio', 1, '1 Vida', 'Toque', '1D6+MENTE raio; 5-6 no dado Atordoa'],
+      ['Pele de Casca', 1, '1 Vida (2 em aliado)', 'Pessoal, 1 cena', '+2 Defesas e RD contra corte; fraco a fogo'],
+      ['Vento Cortante', 1, '1 Vida', '9 m', '1D6+MENTE, empurra 3 m; SANGUE 12 ou Caído'],
+      ['Marca do Lobo', 1, '1 Vida', '12 m, 1 cena', 'Aliados +2 para acertar o alvo'],
+      ['Raio Bifurcado', 2, '2 Vida', '12 m', '1D8 raio em até 3 alvos (2D8 se for 1)'],
+      ['Vinha Estranguladora', 2, '2 Vida', '12 m, 2 rodadas', 'SANGUE 14 ou Imobilizado, 1D8 por turno'],
+      ['Uivo da Matilha', 2, '2 Vida', '30 m, 2 rodadas', 'Aliados +1D6 dano e vantagem contra medo'],
+      ['Salto do Cervo', 2, '2 Vida', '9 m', 'Teleporta até uma árvore ou arbusto à vista'],
+      ['Forma de Tempestade', 3, '3 Vida', 'Pessoal, 1 cena', '+4 Defesas, aura de raio, +2D6 corpo a corpo'],
+      ['Enraizar', 3, '3 Vida', '12 m, 1 min', 'Raízes: FERRO 16 ou Imobilizado'],
+      ['Totem do Trovão', 3, '3 Vida', '9 m, 3 rodadas', 'Totem solta 2D8 raio por turno'],
+      ['Chamar Alcateia', 3, '3 Vida', '60 m, 1 cena', '1D6+1 lobos lutam por você'],
+      ['Cadeia de Raios', 4, '4 Vida', '12 m', '4D6, 3D6, 2D6, 2D6 em até 4 alvos'],
+      ['Despertar dos Antigos', 4, '4 Vida', 'Toque, 1 h', 'Árvore vira Ente aliado (80 Vida)'],
+      ['Avatar da Floresta', 4, '4 Vida', 'Pessoal, 1 min', 'Vira Ente: +30 Vida temp., 2 ataques 2D8'],
+      ['Olho da Tempestade', 5, '5 Vida', 'Raio 30 m, 5 rodadas', '3D6 raio nos inimigos; cura aliados 2D6'],
+      ['Mundo Raiz', 5, '5 Vida', '1,5 km', 'Viaja de árvore em árvore com 3 aliados'],
+      ['Coração Selvagem', 5, '5 Vida', 'Pessoal, 1 min', 'Imune a medo, Ferido e Sombrio; +2 FERRO/SANGUE/RD']
+    ] }
+};
+
+// Armas: nome, grupo, dado, atributos permitidos, propriedades, alcance, preço em moedas
+FB.ARMAS = [
+  ['Adaga de Osso', 'Leve', '1D4', 'S', 'Leve, Arma Fria, Perfurante', 'Corpo / arremesso 6 m', 1],
+  ['Faca de Caça', 'Leve', '1D6', 'S', 'Leve, Arma Fria', 'Toque', 2.5],
+  ['Espada Curta', 'Leve', '1D6', 'S', 'Leve, Perfurante', 'Toque', 10],
+  ['Machadinha', 'Leve', '1D6', 'S', 'Leve, Arma Fria', 'Corpo / arremesso 4,5 m', 5],
+  ['Porrete com Prego', 'Leve', '1D6', 'S', 'Leve; quebra com Desafio do inimigo', 'Toque', 0.5],
+  ['Espada Longa', 'Média', '1D8', 'FS', 'Versátil (1D10 com 2 mãos)', 'Toque', 15],
+  ['Machado de Lenha', 'Média', '1D8', 'F', 'Pesada, Arma Fria, Quebra-Gelo', 'Toque', 8],
+  ['Lança de Caça', 'Média', '1D8', 'FS', 'Arma Fria, Perfurante, 2 mãos; carga +1D8', '3 m', 9],
+  ['Marreta', 'Média', '1D8', 'F', 'Pesada, Quebra-Gelo', 'Toque', 9],
+  ['Sabre de Gelo', 'Média', '1D8', 'S', 'Leve, Arma Fria; não enferruja', 'Toque', 20],
+  ['Machado Grande', 'Pesada', '1D10', 'F', 'Pesada, Arma Fria', 'Toque', 20],
+  ['Martelo de Guerra', 'Pesada', '1D10', 'F', 'Pesada, Quebra-Gelo', 'Toque', 20],
+  ['Alabarda', 'Pesada', '1D10', 'F', 'Pesada, Perfurante', '3 m', 25],
+  ['Espadão do Norte', 'Pesada', '1D12', 'F', 'Pesadíssima (FERRO 3+), -1 Iniciativa', 'Toque', 40],
+  ['Tronco com Arame', 'Pesada', '2D6', 'F', 'Pesada, 2 mãos, Improvisada', 'Toque', 5],
+  ['Arco Curto de Osso', 'Distância', '1D6', 'S', 'Arma Fria, recarga rápida', '9 m / 36 m', 5],
+  ['Arco Longo Queimado', 'Distância', '1D8', 'S', '2 mãos; desvantagem em nevasca', '18 m / 72 m', 10],
+  ['Besta Leve', 'Distância', '1D10+2', '', 'Perfurante, recarga com ação', '15 m / 60 m', 10],
+  ['Besta Pesada', 'Distância', '2D8+2', '', 'Perfurante+ (ignora 4 RD), recarga completa', '40 m / 160 m', 20],
+  ['Funda de Couro', 'Distância', '1D6', 'S', 'Leve, Improvisada, silenciosa', '20 m / 80 m', 0],
+  ['Azagaia', 'Distância', '1D6', 'F', 'Arma Fria, Perfurante', 'Arremesso 12 m', 5]
+].map(function (a) { return { n: a[0], g: a[1], d: a[2], at: a[3], p: a[4], al: a[5], $: a[6] }; });
+
+// Armaduras: nome, categoria, Defesas, RD, preço, FERRO mínimo, nota
+FB.ARMADURAS = [
+  ['Sem armadura', 'Leve', 0, 0, 0, 0, ''],
+  ['Couro Batido', 'Leve', 2, 2, 10, 0, 'Leve e silenciosa'],
+  ['Couro de Lobo da Neve', 'Leve', 2, 2, 20, 0, '+1 em FERRO contra frio'],
+  ['Couro de Urso Polar', 'Leve', 3, 2, 30, 0, '+2 em FERRO contra frio; exige abater um urso'],
+  ['Cota de Malha', 'Média', 4, 4, 40, 1, '-2 SANGUE para furtividade; enferruja'],
+  ['Couro com Placas de Osso', 'Média', 3, 4, 30, 1, 'Furtividade -3 e desvantagem; perde RD com Desafio'],
+  ['Armadura de Caçador do Inverno', 'Média', 4, 3, 50, 1, '+2 MENTE para rastrear na neve'],
+  ['Meia-Armadura', 'Pesada', 5, 4, 75, 2, 'Barulhenta'],
+  ['Placas de Ferro', 'Pesada', 5, 5, 120, 2, '-3 m de movimento; desvantagem para nadar e escalar']
+].map(function (a) { return { n: a[0], c: a[1], def: a[2], rd: a[3], $: a[4], f: a[5], nt: a[6] }; });
+
+FB.ESCUDOS = [
+  ['Sem escudo', 0, 0, 0, 0, ''],
+  ['Escudo de Madeira / Broquel', 1, 0, 2, 0, 'Quebra após 2 Desafios; vira 1 h de fogueira'],
+  ['Escudo de Ferro', 2, 2, 10, 1, 'Sem FERRO 1+: -1 em SANGUE'],
+  ['Escudo Torre', 3, 3, 40, 2, 'Ação: +2 Defesas até o próximo turno, sem atacar'],
+  ['Escudo de Osso', 2, 0, 5, 0, 'RD 5 só contra frio; quebra com 2 golpes físicos']
+].map(function (a) { return { n: a[0], def: a[1], rd: a[2], $: a[3], f: a[4], nt: a[5] }; });
+
+// Itens: nome, preço (moedas), tipo de consumível (para a ficha), nota curta
+FB.ITENS = [
+  ['Mochila de Couro', 10, '', 'Carrega 10 tipos/10 unidades de itens pequenos'],
+  ['Saco de Dormir de Peles', 25, '', 'Dorme sem fogueira sem teste de frio imediato'],
+  ['Tenda de Couro', 30, '', 'Abrigo para 2; corta o vento'],
+  ['Corda 15 m', 5, '', 'Escalar, amarrar, armadilha'],
+  ['Pederneira', 6, '', 'Acende fogueira sem teste'],
+  ['Panela de Ferro', 12, '', 'Refeição quente (tira Exaustão)'],
+  ['Cantil de Couro', 4, '', 'Congela em 4 h longe do corpo'],
+  ['Cobertor de Lã', 8, '', '+1 FERRO contra frio por 4 h'],
+  ['Lamparina a Óleo', 15, '', 'Luz por 4 h, não apaga no vento'],
+  ['Pá', 10, '', 'Cavar neve, abrir trincheira'],
+  ['Picareta', 20, '', '+3 FERRO para quebrar gelo'],
+  ['Machado de Lenhador', 15, '', 'Corta lenha na metade do tempo'],
+  ['Tocha', 2, 'tochas', 'Luz por 6 turnos'],
+  ['Óleo (frasco)', 5, 'tochas', 'Recarga de lamparina ou 1D6 fogo'],
+  ['Lenha (ripa)', 3, 'lenha', '5 ripas = fogueira de 2 h'],
+  ['Pão Duro (1 dia)', 1, 'racoes', 'Refeição fria'],
+  ['Carne Seca (1 dia)', 2, 'racoes', 'Dura 7 dias'],
+  ['Ração de Viagem', 1, 'racoes', 'Refeição fria; enjoa'],
+  ['Queijo Curado', 3, 'racoes', 'Com pão conta como refeição quente'],
+  ['Hidromel (odre)', 4, '', 'Tira 1 nível de medo por 1 h'],
+  ['Ervas Medicinais', 6, 'ervas', 'Curandeiro +1D6 de cura'],
+  ['Flechas/virotes extras (20)', 5, 'municao', 'Munição reserva'],
+  ['Kit de Exploração', 10, '', 'Escalada, pederneira, cozinha, odre, roupas, 10 tochas'],
+  ['Gordura de Lobo Famélico', 15, '', 'Ignora 1 teste de frio por 4 h; atrai lobos'],
+  ['Sal de Gelo Eterno', 20, '', 'Criatura de gelo não passa por 1 turno'],
+  ['Lente de Gelo', 18, '', 'Acende fogo em lua cheia'],
+  ['Sino de Sussurro', 25, '', 'Afasta espíritos fracos; pode atrair mortos'],
+  ['Dente de Criança Congelada', 30, '', 'Amuleto; MENTE 14 ou +1 Sombrio ao usar'],
+  ['Máscara de Osso do Inverno', 35, '', '+3 VOZ no Sussurro dos Mortos'],
+  ['Tinta de Runa Quebrada', 40, '', 'Runa Quebrada com -1 de Dificuldade'],
+  ['Pele de Mãe de Retalhos', 50, '', '+2 RD físico; amaldiçoada'],
+  ['Fogueira Portátil de Ferreiro', 80, '', 'Calor para 1 sem lenha (FERRO 2+)']
+].map(function (a) { return { n: a[0], $: a[1], k: a[2], nt: a[3] }; });
+
+if (typeof module !== 'undefined') module.exports = FB;
