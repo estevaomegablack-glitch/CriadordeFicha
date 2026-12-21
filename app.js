@@ -69,19 +69,31 @@
     const groups = {};
     FB.OFICIOS.forEach(o => { if (cats.indexOf(o.cat) >= 0) (groups[o.cat] = groups[o.cat] || []).push(o); });
     let o = `<option value="">Escolha…</option>`;
-    Object.keys(groups).forEach(g => { o += `<optgroup label="${g}">` + groups[g].map(x => `<option value="${esc(x.n)}"${s[k] === x.n ? ' selected' : ''}>${esc(x.n)} (+${x.m} moedas)</option>`).join('') + `</optgroup>`; });
+    Object.keys(groups).forEach(g => { o += `<optgroup label="${g}">` + groups[g].map(x => `<option value="${esc(x.n)}"${s[k] === x.n ? ' selected' : ''}>${esc(x.n)}${x.m ? ` (+${x.m} moedas)` : ''}</option>`).join('') + `</optgroup>`; });
     if (k === 'ofL') o += `<option value="__outro"${s.ofL === '__outro' ? ' selected' : ''}>Outro (escrever)</option>`;
     const cur = s[k] && s[k] !== '__outro' ? FBC.find(FB.OFICIOS, s[k]) : null;
-    return `<label class="fld"><span>${label}</span><select id="f-${k}" data-k="${k}">${o}</select></label>${cur ? `<p class="hint">+3 para: ${esc(cur.b)}</p>` : ''}`;
+    return `<label class="fld"><span>${label}</span><select id="f-${k}" data-k="${k}">${o}</select></label>${cur ? `<p class="hint">${cur.n === 'Guerreiro' ? esc(cur.b) : '+3 para: ' + esc(cur.b)}${cur.m ? ` · +${cur.m} moedas` : ''}</p>` : ''}`;
   }
 
   function vOficios() {
-    return `<h2>Ofícios</h2><p class="lead">Três profissões. Quando uma delas se aplica a um teste, você ganha +3. Cada uma também dá moedas iniciais.</p>
+    return `<h2>Ofícios</h2><p class="lead">Três profissões. Quando uma delas se aplica a um teste, você ganha +3. Os ofícios do livro básico também dão moedas iniciais.</p>
     ${ofSel('ofS', ['Sobrevivência'], '1. Ofício de Sobrevivência')}
     ${ofSel('ofM', ['Mão'], '2. Ofício de Mão')}
     ${ofSel('ofL', ['Sobrevivência', 'Mão', 'Social', 'Guerra', 'Mágico'], '3. Ofício livre (pode ser mágico)')}
     ${s.ofL === '__outro' ? field('ofLx', 'Nome do ofício', 'Combine com o Mestre') : ''}
-    <p class="tip">Quer usar magia? Escolha um ofício <b>Mágico</b> no terceiro espaço: cada um abre um caminho de magia. Você não precisa de ofício de armas para lutar com elas.</p>`;
+    ${vGuer()}
+    <p class="tip">Quer usar magia? Escolha um ofício <b>Mágico</b> no terceiro espaço: cada um abre um caminho de magia. Você não precisa de ofício de armas para lutar com elas. Não dá para somar 2 ofícios no mesmo teste.</p>
+    <p class="tip"><b>Especialista:</b> ofício mágico + ofício mundano que combina (ex.: Curandeiro + Esfolador) dá +3 uma vez só, mas com um efeito mais forte, a critério do Mestre.</p>`;
+  }
+
+  function vGuer() {
+    const c = FBC.compute(s);
+    if (!c.guer) return '';
+    const g = s.guer || {};
+    let h = `<h3>Bônus do Guerreiro</h3><div class="seg">` + FB.GUERREIRO.map(o => `<button class="${g.t === o[0] ? 'on' : ''}" data-a="guer" data-v="${o[0]}">${o[1]}</button>`).join('') + `</div>`;
+    if (g.t === 'rd') h += `<div class="seg">` + ['Leve', 'Média', 'Pesada'].map(t => `<button class="${g.v === t ? 'on' : ''}" data-a="guerv" data-v="${t}">Armadura ${t}</button>`).join('') + `</div><p class="hint">Vale quando você estiver usando armadura desse tipo.</p>`;
+    if (g.t === 'fav') h += `<label class="fld"><span>Arma favorita</span><select id="f-guerv" data-guerv="1"><option value="">Escolha…</option>${FB.ARMAS.map(w => `<option${g.v === w.n ? ' selected' : ''}>${esc(w.n)}</option>`).join('')}</select></label>`;
+    return h;
   }
 
   function vMagia() {
@@ -210,6 +222,8 @@
     escudo: v => { s.escudo = v; },
     item: v => { const [n, d] = v.split('|'); const q = (s.itens[n] | 0) + (d === '+' ? 1 : -1); if (q > 0) s.itens[n] = q; else delete s.itens[n]; },
     lvt: v => { const [L, t] = v.split('|'); s.lv[L - 1] = { t, v: '' }; },
+    guer: v => { s.guer = { t: v, v: '' }; },
+    guerv: v => { s.guer.v = v; },
     lvv: v => { const [L, k] = v.split('|'); s.lv[L - 1].v = k; },
     pdf: () => { download(); return false; },
     reset: () => { $('confirm').hidden = false; return false; },
@@ -229,6 +243,7 @@
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.lv) { s.lv[t.dataset.lv - 1].v = t.value; render(); return; }
+    if (t.dataset.guerv) { s.guer.v = t.value; render(); return; }
     if (!t.dataset.k) return;
     if (t.type === 'checkbox') s[t.dataset.k] = t.checked;
     else if (t.tagName === 'SELECT') { s[t.dataset.k] = t.dataset.n ? +t.value : t.value; if (t.dataset.k === 'ofL') s.magias = []; }

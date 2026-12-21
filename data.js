@@ -73,21 +73,38 @@ FB.OFICIOS = [
   ['Lenhador', 'Sobrevivência', 'Fazer e manter fogo', 5],
   ['Coletor', 'Sobrevivência', 'Achar comida, não comer veneno', 5],
   ['Pastor das Neves', 'Sobrevivência', 'Lidar com animais no frio', 5],
+  ['Mineirador', 'Sobrevivência', 'Escavar, escorar túnel, avaliar pedra e metal bruto', 0],
+  ['Adestrar Animais', 'Sobrevivência', 'Acalmar, ensinar comandos, animal assustado ou ferido', 0],
+  ['Cartógrafo', 'Sobrevivência', 'Mapear, ler mapa alheio, se orientar', 0],
+  ['Sábio de Monstros', 'Sobrevivência', 'Identificar monstro, hábito e ponto fraco', 0],
   ['Ferreiro', 'Mão', 'Reparar e improvisar metal', 4],
   ['Carpinteiro', 'Mão', 'Construir e reforçar madeira', 4],
   ['Curtidor / Coureiro', 'Mão', 'Fazer roupa que protege do frio', 4],
   ['Cozinheiro de Campo', 'Mão', '1 ração vira 2 refeições fracas', 8],
-  ['Alquimista de Sebo', 'Mão', 'Combustível e remédio improvisado', 4],
-  ['Forjador da Tundra', 'Mão', 'Armas de osso, dente e gelo', 8],
+  ['Alquimista de Sebo', 'Mão', 'Combustível, remédio improvisado e veneno mágico', 4],
+  ['Forjador da Tundra', 'Mão', 'Fazer armas sem metal (osso, dente, gelo)', 8],
+  ['Arqueiro-Artesão', 'Mão', 'Fabricar e reparar arco, besta e flecha', 0],
+  ['Pedreiro / Alvenaria', 'Mão', 'Construir e reforçar pedra, ponto fraco de muralha', 0],
+  ['Açougueiro', 'Mão', 'Aproveitar carcaça, salgar e defumar carne', 0],
+  ['Cervejeiro / Destilador', 'Mão', 'Fazer bebida e improvisar destilação', 0],
+  ['Carvoeiro', 'Mão', 'Fazer carvão e manter brasa viva por dias', 0],
+  ['Engenheiro', 'Mão', 'Projetar, montar e consertar estrutura e mecanismo', 0],
+  ['Padeiro', 'Mão', 'Assar com pouca farinha, julgar forno', 0],
+  ['Queijeiro', 'Mão', 'Fazer e conservar queijo', 0],
   ['Curandeiro', 'Social', 'Curar e diagnosticar', 6],
+  ['Herbalista', 'Social', 'Remédio e veneno de planta', 0],
   ['Negociador', 'Social', 'Barganhar', 3],
+  ['Diplomata', 'Social', 'Negociar acordo, trégua e passagem por outros', 0],
   ['Ladrão', 'Social', 'Furtividade e mãos leves', 6],
+  ['Obter Informação', 'Social', 'Achar a pessoa certa e arrancar notícia', 0],
   ['Menestrel / Contador de Histórias', 'Social', 'Acalmar grupos, ganhar abrigo', 3],
+  ['Jogatina', 'Social', 'Jogar, perceber trapaça e blefe', 0],
   ['Juiz de Vila', 'Social', 'Costumes, disputas, autoridades', 6],
   ['Soldado de Muralha', 'Guerra', 'Resistir ao medo, fortificar, estratégia (+3 Iniciativa)', 10],
   ['Batedor', 'Guerra', 'Mover-se sem ser visto ou ouvido', 12],
   ['Carrasco / Executor', 'Guerra', 'Intimidar; dano pesado em alvo caído', 8],
   ['Arqueiro de Vigia', 'Guerra', 'Tiros até 18 m (+3 Iniciativa)', 10],
+  ['Guerreiro', 'Guerra', 'Bônus fixo de combate (escolha abaixo; não é +3)', 0],
   ['Frioleiro', 'Mágico', 'Resistir a efeitos de gelo', 3, 'gelo'],
   ['Esfolador', 'Mágico', 'Lidar com caça', 4, 'carne'],
   ['Velador', 'Mágico', 'Conhecimento sobre mortos e mortos-vivos', 3, 'sussurro'],
@@ -95,6 +112,14 @@ FB.OFICIOS = [
   ['Braseiro', 'Mágico', 'Criar e manter fogo (-3 social em vila que odeia fogo)', 0, 'heresia'],
   ['Germinante', 'Mágico', 'Testes ligados à natureza', 4, 'raio']
 ].map(function (o) { return { n: o[0], cat: o[1], b: o[2], m: o[3], cam: o[4] || null }; });
+
+// Guerreiro: opções de bônus
+FB.GUERREIRO = [
+  ['def', '+1 em Defesas'],
+  ['rd', '+2 RD com um tipo de armadura (passa do teto 6)'],
+  ['atk', '+1 no ataque com todas as armas'],
+  ['fav', '+3 no ataque com uma arma favorita']
+];
 
 // Caminhos de magia. Magia: [nome, círculo, custo, alcance/duração, efeito resumido]
 FB.CAMINHOS = {

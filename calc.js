@@ -10,7 +10,7 @@ var FBC = (function () {
       pts: { F: 0, S: 0, M: 0, V: 0 },
       ofS: '', ofM: '', ofL: '', ofLx: '',
       nivel: 0, lv: [], magias: [], armas: [],
-      armadura: 'Sem armadura', escudo: 'Sem escudo', roupa: true, itens: {},
+      armadura: 'Sem armadura', escudo: 'Sem escudo', roupa: true, itens: {}, guer: { t: '', v: '' },
       historia: '', relacoes: '', perdas: '', notas: ''
     };
   }
@@ -102,14 +102,20 @@ var FBC = (function () {
     var F = c.fin.F, S = c.fin.S;
     c.raceDef = (c.raiz && c.raiz.def) || 0;
     var sPart = c.arm.c === 'Leve' ? S : c.arm.c === 'Média' ? Math.floor(S / 2) : 0;
-    c.defesas = 8 + sPart + c.arm.def + c.esc.def + c.raceDef;
+    var hasOf = function (n) { return c.ofs.some(function (o) { return o.n === n; }); };
+    var g = hasOf('Guerreiro') ? (s.guer || {}) : {};
+    c.guer = hasOf('Guerreiro') ? g : null;
+    if (c.guer && !g.t) c.warn.push('Guerreiro: escolha o bônus de combate na aba Ofícios.');
+    if (c.guer && (g.t === 'rd' || g.t === 'fav') && !g.v) c.warn.push('Guerreiro: escolha ' + (g.t === 'rd' ? 'o tipo de armadura.' : 'a arma favorita.'));
+    c.gDef = g.t === 'def' ? 1 : 0;
+    c.gRd = g.t === 'rd' && g.v && (c.arm.def || c.arm.$) && c.arm.c === g.v ? 2 : 0;
+    c.defesas = 8 + sPart + c.arm.def + c.esc.def + c.raceDef + c.gDef;
     c.rdNat = (c.raiz && c.raiz.rd) || 0;
-    c.rd = Math.min(6, c.rdNat + c.arm.rd + c.esc.rd);
+    c.rd = Math.min(6, c.rdNat + c.arm.rd + c.esc.rd) + c.gRd;
     if (c.arm.f > F) c.warn.push(c.arm.n + ' exige FERRO ' + c.arm.f + '.');
     if (c.esc.f > F && c.esc.n === 'Escudo Torre') c.warn.push('Escudo Torre exige FERRO 2.');
     var esp = c.armas.some(function (w) { return w.n === 'Espadão do Norte'; });
     if (esp && F < 3) c.warn.push('Espadão do Norte exige FERRO 3.');
-    var hasOf = function (n) { return c.ofs.some(function (o) { return o.n === n; }); };
     c.ini = S + ((hasOf('Soldado de Muralha') || hasOf('Arqueiro de Vigia')) ? 3 : 0) - (esp ? 1 : 0);
     c.desl = 9 + (r.desloc || 0) + (c.arm.n === 'Placas de Ferro' ? -3 : 0);
     c.deslTxt = (c.raiz && c.raiz.desl) ? '12 m neve / 15 m' : c.desl + ' m';
@@ -122,7 +128,7 @@ var FBC = (function () {
     // Armas
     c.rows = c.armas.map(function (w) {
       var a = w.at === 'FS' ? (F >= S ? 'F' : 'S') : (w.at || 'S');
-      var v = c.fin[a] - (r.id === 'diminuto' && w.g === 'Pesada' ? 2 : 0);
+      var v = c.fin[a] - (r.id === 'diminuto' && w.g === 'Pesada' ? 2 : 0) + (g.t === 'atk' ? 1 : 0) + (g.t === 'fav' && g.v === w.n ? 3 : 0);
       var dano = w.at ? w.d + sg(c.fin[a]).replace('+0', '') : w.d;
       var mun = /Arco|Besta/.test(w.n) ? '20 ' + (/Besta/.test(w.n) ? 'virotes' : 'flechas') : '';
       return { w: w, atk: '3D6' + sg(v), atkN: v, dano: dano, attr: FB.ATTR[a], mun: mun };
@@ -165,7 +171,7 @@ var FBC = (function () {
     f.vida_atual = String(c.vida); f.vida_max = String(c.vida); f.limiar = String(c.limiar); f.recuperacao = String(c.recup);
     f.defesas = String(c.defesas); f.rd_total = String(c.rd); f.iniciativa = sg(c.ini); f.deslocamento = c.deslTxt;
     f.def_armadura = String(c.arm.def); f.def_escudo = String(c.esc.def); f.def_situacional = c.raceDef ? '+' + c.raceDef + ' raça' : '';
-    f.rd_natural = String(c.rdNat); f.rd_armadura = String(c.arm.rd); f.rd_escudo = String(c.esc.rd); f.rd_magia = '';
+    f.rd_natural = String(c.rdNat); f.rd_armadura = String(c.arm.rd + c.gRd); f.rd_escudo = String(c.esc.rd); f.rd_magia = '';
     f.resist_frio = c.rf ? '+' + c.rf : (c.raiz && c.raiz.n === 'Sangue Raro' ? 'Ignora Frio Leve' : '0');
     f['chk_sombrio_' + c.piso] = 'X'; f.sombrio_piso = c.piso ? String(c.piso) : '0'; f.sombrio_faixa = faixa(c.piso);
     c.ofs.forEach(function (o, j) {
@@ -174,12 +180,17 @@ var FBC = (function () {
       f['oficio_tipo_' + n] = j < 3 ? ['Sobrevivência', 'Mão', 'Livre (' + o.cat + ')'][j] : o.cat;
       if (o.cam) f['chk_oficio_magico_' + n] = 'X';
       f['oficio_moedas_' + n] = j < 3 ? '+' + o.m : '-';
-      f['oficio_notas_' + n] = o.b ? '+3: ' + o.b : '';
+      if (o.n === 'Guerreiro' && c.guer && c.guer.t) o = Object.assign({}, o, { b: { def: '+1 Defesas', rd: '+2 RD (' + (c.guer.v || '?') + ')', atk: '+1 ataque (todas)', fav: '+3 ataque: ' + (c.guer.v || '?') }[c.guer.t] });
+      f['oficio_notas_' + n] = o.n === 'Guerreiro' ? o.b : (o.b ? '+3: ' + o.b : '');
     });
     var hab = [];
     if (c.raiz && c.raiz.sopro) hab.push('Sopro Ancestral de ' + s.sopro + '.');
     if (c.sorrateiro) hab.push('Ataque Sorrateiro (Ladrão/Batedor): flanqueando, alvo engajado por aliado ou na surpresa, dano 2xSANGUE + arma.');
     if (c.forma) hab.push('Forma de Gigante: 1x/dia, ação bônus, 10 min com 3 m: vantagem em FERRO, +2 dano em armas pesadas, desvant. SANGUE, MENTE 14 ou +1 Sombrio.');
+    if (c.guer && c.guer.t) {
+      var gt = { def: '+1 em Defesas', rd: '+2 RD com armadura ' + (c.guer.v || '?') + ' (passa do teto)', atk: '+1 no ataque com todas as armas', fav: '+3 no ataque com ' + (c.guer.v || 'arma favorita') }[c.guer.t];
+      hab.push('Guerreiro: ' + gt + ' (já somado).');
+    }
     if (c.cam) hab.push('Magia: 3D6 + ' + FB.ATTR[c.cam.a] + ' + 3 contra 13 + Círculo. ' + c.cam.regra);
     if (r.id === 'meiodragao' || (c.raiz && c.raiz.comida)) hab.push('Precisa do dobro de comida' + (r.id === 'meiodragao' ? ' e calor.' : '.'));
     f.habilidades = hab.join(' ');
