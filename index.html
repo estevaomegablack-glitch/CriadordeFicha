@@ -3,129 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Criador de ficha Frostborn</title>
-<meta name="claude:search" content="Criador de ficha de personagem para o RPG de mesa Frostborn, passo a passo. O jogador escolhe raça, atributos, ofícios, magias e equipamento com os cálculos feitos automaticamente, e baixa a ficha oficial em PDF editável já preenchida. Visual gelado em azul-ardósia e branco, com abas numeradas e um resumo do personagem.">
+<title>Criador de ficha: escolha o sistema</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eef0,#0e161b);--panel:light-dark(#ffffff,#16222a);--ink:light-dark(#13212a,#e6eef1);--mute:light-dark(#566872,#9fb2bb);--line:light-dark(#cdd8dd,#2a3b45);--band:#233a48;--ice:light-dark(#d7e7ee,#1d3340);--ember:light-dark(#b8322a,#ff7a66)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.1;margin:0}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-content:center;gap:24px;padding:24px 16px;background:#10141a;color:#eef2f5;font:17px/1.5 "Source Sans 3",system-ui,sans-serif}
+h1{margin:0;text-align:center;font-size:clamp(24px,6vw,34px);line-height:1.2}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:min(720px,calc(100vw - 32px))}
+@media (max-width:600px){main{grid-template-columns:minmax(0,1fr)}}
+a{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:200px;padding:22px;border-radius:14px;border:2px solid transparent;color:inherit;text-decoration:none}
+a:hover,a:focus-visible{border-color:#fff;outline:none}
+a b{font-size:34px;line-height:1.05}
+a span{opacity:.85}
+.frost{background:linear-gradient(160deg,#35546a,#1b2c38)}
+.frost b{font-family:Cinzel,Georgia,serif}
+.hunter{background:linear-gradient(160deg,#8d1034,#1b0a10)}
+.hunter b{font-family:"Big Shoulders Display",Impact,sans-serif;text-transform:uppercase;font-size:40px}
 </style>
 </head>
 <body>
-<style>
-header{background:var(--band);color:#eef5f8;padding:22px 16px 0;position:relative;overflow:hidden}
-header .in{max-width:1180px;margin:0 auto;position:relative}
-header h1{font-size:clamp(28px,6vw,46px);letter-spacing:.02em}
-header p{margin:6px 0 16px;color:#b9cdd6;max-width:60ch}
-header svg{position:absolute;right:-20px;top:-10px;width:260px;opacity:.18;pointer-events:none}
-.reset{position:absolute;right:0;top:0;background:none;border:1px solid #5d7a8a;color:#dce8ee;border-radius:8px;padding:8px 12px;min-height:40px}
-#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:1180px;margin:0 auto}
-#tabs button{flex:none;background:none;border:0;color:#b9cdd6;padding:12px 12px 14px;border-bottom:3px solid transparent;font-weight:600}
-#tabs button i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#35546a;color:#fff;font-size:12px;margin-right:6px}
-#tabs .on{color:#fff;border-color:var(--ember)}
-#tabs .on i{background:var(--ember)}
-</style>
-<header><div class="in">
-<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M50 5v90M11 27.5l78 45M11 72.5l78-45"/><path d="M40 12l10 10 10-10M40 88l10-10 10 10M14 40l13-4-4-13M86 60l-13 4 4 13M14 60l13 4-4 13M86 40l-13-4 4-13"/></g></svg>
-<h1>Frostborn RPG</h1>
-<p>Monte seu sobrevivente passo a passo e baixe a ficha oficial em PDF, já preenchida e editável.</p>
-<button class="reset" data-a="reset">Nova ficha</button>
-<nav id="tabs" aria-label="Etapas"></nav>
-</div></header>
-
-<style>
-main{max-width:1180px;margin:0 auto;padding:20px 16px 110px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#side{display:none}}
-#pane{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px clamp(16px,3vw,28px)}
-#pane h2{font-size:clamp(26px,4vw,34px);margin-bottom:6px}
-#pane h3{font-size:18px;margin:24px 0 10px}
-#pane h3 small,.lock{font-family:"Source Sans 3",sans-serif;font-size:14px;color:var(--mute);font-weight:400}
-.lead{color:var(--mute);margin:0 0 18px}.big{color:var(--ember);font-size:22px}
-.tip{background:var(--ice);border-radius:10px;padding:10px 14px;font-size:15px;margin:16px 0}
-.hint{margin:-6px 0 14px;font-size:14px;color:var(--mute)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}
-.fld{display:block;margin-bottom:14px}.fld span{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
-.fld input,.fld select,.fld textarea,.lvl select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
-.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-.opt,.spell{text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
-.opt b,.spell b{display:block}.opt small,.spell small{display:block;color:var(--mute);font-size:14px;line-height:1.35;margin-top:2px}
-.opt.on,.spell.on,.line.on{border-color:var(--ember);background:color-mix(in srgb,var(--ember) 9%,var(--panel))}
-.spells{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
-.spell i{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:4px}
-.spell:disabled{opacity:.45;cursor:default}.locked{opacity:.6}
-.curse{border-left:4px solid var(--ember);background:var(--bg);border-radius:0 10px 10px 0;padding:10px 14px;margin:18px 0}
-.curse p{margin:4px 0 0;font-size:15px}
-.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:44px}
-.seg .on{background:var(--band);color:#fff;border-color:var(--band)}
-.attrs{display:grid;gap:8px}
-.attr{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--bg);border-radius:10px;padding:10px 14px}
-.attr b{font-family:Cinzel,serif;font-size:18px}.attr small{display:block;color:var(--mute);font-size:14px}
-.step{display:flex;align-items:center;gap:6px;flex:none}
-.step button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);font-size:22px;line-height:1}
-.step button:disabled{opacity:.35;cursor:default}
-.step output{width:44px;text-align:center;font-family:Cinzel,serif;font-size:24px;font-weight:700}
-.step.sm button{width:38px;height:38px;font-size:18px}.step.sm output{width:28px;font-size:17px}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.ghost{background:none;border:1.5px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px}
-.cta{background:var(--ember);color:#fff;border:0;border-radius:8px;padding:12px 18px;font-weight:700;min-height:44px}
-.wide{width:100%;margin-top:10px;font-size:18px}
-.nav{display:flex;justify-content:space-between;gap:8px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
-.purse{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;background:var(--band);color:#fff;border-radius:10px;padding:12px 16px;position:sticky;top:8px;z-index:2}
-.purse b{font-family:Cinzel,serif;font-size:30px}.purse small{color:#b9cdd6}
-.neg{color:var(--ember)!important}.purse .neg{color:#ff9b8c!important}
-.list{display:grid;gap:6px}.grp{margin:12px 0 2px;font-weight:700;font-size:14px;color:var(--mute)}
-.line{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:48px;width:100%}
-.line b{display:block}.line small{display:block;color:var(--mute);font-size:14px;line-height:1.3}
-.line em{font-style:normal;font-weight:700;flex:none}
-.line:disabled{opacity:.45}
-.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}.chk input{width:22px;height:22px;margin-top:2px;flex:none}
-.lvl{background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:8px}.lvl small{color:var(--mute)}
-</style>
+<h1>Qual ficha você vai criar?</h1>
 <main>
-<section id="pane" aria-live="polite"></section>
-
-<style>
-#side{position:sticky;top:16px;display:grid;gap:12px}
-#sheet{background:var(--band);color:#eef5f8;border-radius:14px;padding:18px}
-.who{font-family:Cinzel,serif;font-size:24px;margin:0;line-height:1.1}.sub{margin:4px 0 14px;color:#b9cdd6}
-.att,.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-.att div,.stats div{background:#2f4b5c;border-radius:8px;padding:6px 8px}
-.att small,.stats small{display:block;font-size:11px;color:#b9cdd6;font-weight:600}
-.att b,.stats b{font-family:Cinzel,serif;font-size:20px}
-.ofs{font-size:14px;color:#dce8ee;margin:8px 0}
-.warn{margin:10px 0 0;padding:10px 10px 10px 26px;background:#3b2c2c;border-radius:8px;font-size:14px;color:#ffd8d0}
-.ok{margin:10px 0 0;color:#a8e0b8;font-weight:600}
-#status{position:fixed;right:16px;bottom:16px;max-width:340px;z-index:6;box-shadow:0 4px 18px #0004;margin:0;font-size:15px;padding:10px 12px;border-radius:8px;background:var(--ice)}#status.bad{background:#f6d6d1;color:#7a1d14}
-#bar{position:fixed;left:0;right:0;bottom:0;background:var(--band);color:#fff;display:none;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:5}
-#mini{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;flex:1}#mini b{font-size:16px}
-@media(max-width:860px){#bar{display:flex}#status{left:12px;right:12px;bottom:80px;max-width:none}}
-#confirm{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:9;padding:16px}
-#confirm[hidden]{display:none}
-#confirm div{background:var(--panel);border-radius:14px;padding:20px;max-width:360px}
-</style>
-<aside id="side">
-<div id="sheet"></div>
-<button class="cta wide" data-a="pdf">Baixar ficha em PDF</button>
-</aside>
+<a class="frost" href="frostborn.html"><b>Frostborn RPG</b><span>Monte seu sobrevivente e baixe a ficha oficial em PDF.</span></a>
+<a class="hunter" href="hunter/"><b>Hunter Legacy V4</b><span>Monte seu Hunter de 1º nível e baixe em PDF ou para o Foundry.</span></a>
 </main>
-<div id="bar"><div id="mini"></div><button class="cta" data-a="pdf">Baixar PDF</button></div>
-<div id="confirm" hidden role="dialog" aria-modal="true" aria-label="Começar nova ficha"><div><h3>Começar uma nova ficha?</h3><p>A ficha atual será apagada deste navegador.</p><div class="row"><button class="cta" data-a="resetYes">Apagar e começar</button><button class="ghost" data-a="resetNo">Cancelar</button></div></div></div>
-<p id="status" hidden role="status"></p>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="data.js"></script>
-<script src="calc.js"></script>
-<script src="fill.js"></script>
-<script src="ficha-data.js"></script>
-<script src="app.js"></script>
 </body>
 </html>
