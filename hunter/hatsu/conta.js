@@ -63,6 +63,14 @@
   function conta(R, H, p, m = p) {
     const e = [], avisos = [], versatil = p.tipo === 'versatil', focada = p.tipo === 'focada', aux = p.tipo === 'aux', comum = p.tipo === 'comum';
     const ordem = m.ordem || 1, F = FOCADA[ordem - 1], sub = R.subcategorias.find(x => x.id === m.sub), grau = focada ? F.grau : versatil ? 2 : aux ? 1 : p.grau, SEM = /^(tecnica-exaustiva|exaustao-insistente|letargia-constante)$/;
+    // Forma da peça: nada fora do que a tela permite escolher.
+    const int = (v, x, y) => Number.isInteger(Number(v ?? 0)) && Number(v ?? 0) >= x && Number(v ?? 0) <= y;
+    if (p === m ? !focada && !versatil : !comum && !aux) e.push('Tipo de técnica inválido.');
+    if (!F || !int(p.dados, 0, 60) || (comum && !int(p.grau, 1, 9)) || !int(m.comuns, 0, 60) || !int(m.aux, 0, 60) || !ENTREGAS[p.entrega] || !ACOES[p.acao]) e.push('Há um número fora do limite.');
+    if (sub && m.subPa != null && !sub.focada.includes(Number(m.subPa))) e.push(`${sub.nome}: desconto fora do livro.`);
+    if (sub && m.subLim != null && !sub.versatil.includes(Number(m.subLim))) e.push(`${sub.nome}: limite fora do livro.`);
+    if (m.sub && !sub) e.push('Subcategoria desconhecida.');
+    if (p.afl && ((p.afl.assentada != null && !int(p.afl.assentada, 1, 6)) || (p.afl.metros != null && !int(p.afl.metros, 0, 30)))) e.push('Aflição fora do limite.');
     const usa = id => p.efeitos.some(x => x.id === id), temRed = id => p.red.some(x => x.id === id);
     for (const [k, tab] of [['efeitos', R.efeitos], ['extras', R.extras], ['falhas', R.falhas], ['red', R.redutores], ['res', R.restricoes]]) {
       const vistos = new Set();
@@ -164,6 +172,7 @@
   function geral(R, H) {
     const e = [], P = PROFS.find(p => p.id === H.prof), usadas = new Set();
     if (!H.nome.trim()) e.push('Dê um nome ao Hatsu.');
+    if (H.manifestacoes.some((m, i) => m.ordem !== i + 1)) e.push('A ordem das manifestações está errada.');
     if (P.id === 'ultimato' && H.nivel < 10) e.push('O Ultimato só vem a partir do 10º nível.');
     if ((Number(H.treinos[H.cat]) || 0) < P.pri) e.push(`${P.nome} pede treino ${P.pri} em ${CATS[H.cat]}.`);
     for (const m of H.manifestacoes) for (const p of [m, ...m.tecnicas]) for (const x of p.efeitos) { const r = R.efeitos.find(y => y.id === x.id); if (r?.nivel && r.cats.length && !r.cats.includes(H.cat)) usadas.add(r.cats.join()); }
