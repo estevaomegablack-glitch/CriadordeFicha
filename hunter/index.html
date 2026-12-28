@@ -6842,14 +6842,15 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       const m3 = F2.mod[at2] ?? 0, lado = distancia ? "distancia" : "corpo";
       const b2 = sys.damage?.base ?? {}, extra = Number(b2.bonus) || 0;
       let dano = b2.custom?.enabled && b2.custom.formula ? b2.custom.formula.replaceAll("@mod", String(m3)).replaceAll("@hl.nivel", "1") : b2.number && b2.denomination ? `${b2.number}d${b2.denomination}` : "";
-      if (dano.includes("@scale")) {
+      const trocado = dano.includes("@scale");
+      if (trocado) {
         const k2 = chaveDe(i2.name), g2 = actor.items.find((x3) => x3.flags?.world?.golpeDesarmado)?.system.damage?.base;
         dano = k2 && ARMAS[k2].d || (g2?.number && g2.denomination ? `${g2.number}d${g2.denomination}` : "1d4");
       }
       if (dano === "max(1, 1 + " + m3 + ")") dano = String(Math.max(1, 1 + m3));
       else {
         dano = dano.replace("1d(min(12, 4 + 2*floor(1/2)))", "1d4");
-        if (dano) dano = comMod(dano, (i2.flags?.world?.golpeDesarmado ? m3 : /@mod/.test(b2.custom?.formula ?? "") ? 0 : m3) + extra + F2.bonusDano[lado] + (Number(sys.magicalBonus) || 0));
+        if (dano) dano = comMod(dano, (i2.flags?.world?.golpeDesarmado ? m3 : !trocado && /@mod/.test(b2.custom?.formula ?? "") ? 0 : m3) + extra + F2.bonusDano[lado] + (Number(sys.magicalBonus) || 0));
       }
       return { nome: i2.name, ataque: m3 + 2 + F2.bonusAtaque[lado] + (Number(sys.magicalBonus) || 0) + (Number(act?.attack?.bonus) || 0), dano, tipo: tiposDe(b2.types), atributo: ATRIB[at2] };
     });
