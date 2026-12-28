@@ -1,0 +1,36 @@
+:root { --cor: #a3123a; --cor2: #e0315f; --fundo: #0c0c10; --placa: #15151a; --linha: #2c2c34; --texto: #ececf1; --fraco: #a9a9b4; --d: "Big Shoulders Display", Impact, sans-serif; --b: "Barlow Semi Condensed", "Arial Narrow", sans-serif; }
+body[data-nen=apr] { --cor2: #ff7a3d } body[data-nen=emi] { --cor2: #58b7ff } body[data-nen=tra] { --cor2: #c886ff } body[data-nen=con] { --cor2: #ff5b8d } body[data-nen=man] { --cor2: #6fdc8c } body[data-nen=esp] { --cor2: #f4c744 }
+* { box-sizing: border-box } [hidden] { display: none !important }
+body { margin: 0; background: radial-gradient(1200px 600px at 80% -10%, #2a0b18, transparent), var(--fundo); color: var(--texto); font: 500 17px/1.45 var(--b); overflow-x: clip }
+.topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 14px 24px; border-bottom: 2px solid var(--cor) }
+.topo h1 { font: 900 32px/1 var(--d); text-transform: uppercase; margin: 0; flex: 1 } a { color: var(--texto) }
+button, select, input, textarea { font: 600 16px var(--b); color: var(--texto) }
+button { background: #22222a; border: 0; padding: 9px 16px; cursor: pointer; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%) }
+button:hover { background: #33333d } button[aria-pressed=true], button.forte { background: var(--cor); color: #fff } button:disabled { opacity: .4; cursor: default }
+:focus-visible { outline: 2px solid var(--cor2); outline-offset: 2px }
+input, select, textarea { background: #0f0f13; border: 1px solid #44444f; padding: 9px 10px; width: 100%; border-radius: 0 } textarea { min-height: 70px; resize: vertical } input[type=checkbox] { width: auto }
+main { max-width: 1320px; margin: 0 auto; padding: 24px }
+.duas { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start }
+section { margin-bottom: 34px } h2 { font: 800 27px/1.1 var(--d); text-transform: uppercase; margin: 0 0 4px } h3 { font: 800 20px/1.1 var(--d); text-transform: uppercase; margin: 22px 0 8px; color: var(--cor2) }
+.nota, small { color: var(--fraco); font-size: 15px } .nota { margin: 4px 0 12px }
+label { display: block; font-size: 15px; color: var(--fraco) } label > * { margin-top: 4px } .check { display: flex; gap: 8px; align-items: center; color: var(--texto) } .check > * { margin: 0 }
+.campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 }
+.abas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px } .abas .tec { margin-left: 6px; font-size: 15px }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
+.lista li { background: var(--placa); border-left: 3px solid var(--cor2); padding: 9px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center }
+.lista b { display: block } .lista small { display: block; overflow-wrap: anywhere } .lista input { width: 74px } .lista .pa { display: flex; align-items: center; gap: 6px; color: var(--fraco) }
+.lista input[type=checkbox] { width: auto } .lista .x { padding: 6px 12px } .lista .larga { grid-column: 1 / -1 }
+.conta { position: sticky; top: 16px; background: var(--placa); border-top: 3px solid var(--cor2); padding: 18px } .conta .total { font: 900 56px/1 var(--d); color: var(--cor2) }
+.conta dl { margin: 12px 0; display: grid; gap: 4px } .conta dl div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--linha) } dd { margin: 0; font-weight: 700 }
+.erros { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px } .erros li { background: #3a1220; padding: 7px 10px; font-size: 15px } .ok { color: #7fdc9a; font-weight: 700 }
+.conta button { width: 100%; margin-top: 8px }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px }
+.cartao { text-align: left; clip-path: none; background: var(--placa); border-left: 3px solid var(--cor2); padding: 12px 14px } .cartao b { font: 800 21px/1.1 var(--d); display: block }
+dialog { background: #101014; color: var(--texto); border: 0; border-top: 3px solid var(--cor2); width: min(1000px, calc(100vw - 24px)); max-height: calc(100vh - 40px); padding: 0 } dialog::backdrop { background: #000b }
+.jan { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: min(720px, calc(100vh - 44px)) } .jan header, .jan footer { padding: 14px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap } .jan header input { flex: 1; min-width: 180px }
+.jan .corpo { overflow: auto; padding: 0 18px } .jan footer { justify-content: flex-end; border-top: 1px solid var(--linha) } .jan .item { width: 100%; text-align: left; clip-path: none; display: block; margin-bottom: 6px; background: var(--placa); border-left: 3px solid transparent } .jan .item[aria-pressed=true] { border-color: var(--cor2); background: #2a1420 }
+.jan .item small { display: block; white-space: pre-line } .jan .falta { color: #ff9a9a }
+.texto table { width: 100%; border-collapse: collapse; margin: 10px 0; display: block; overflow-x: auto } .texto td, .texto th { border: 1px solid var(--linha); padding: 6px 8px; text-align: left } .texto blockquote { border-left: 3px solid var(--cor2); margin: 12px 0; padding: 2px 14px; background: var(--placa) }
+.aviso { background: #17321f; padding: 10px 14px; margin-bottom: 16px }
+@media (max-width: 900px) { .duas { grid-template-columns: minmax(0, 1fr) } .conta { position: static } main { padding: 16px } .topo { padding: 12px 16px } .lista li { grid-template-columns: minmax(0, 1fr) auto } }

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Criador de personagem · Hunter Legacy V4</title>
+<title>Criador de personagem · Mundo Hunter</title>
 <meta name="claude:search" content="criador de ficha de personagem, RPG Hunter x Hunter, PDF, Foundry VTT">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -323,6 +323,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
 @media (max-width: 1350px) { .hlc-lin { grid-template-columns: 124px repeat(7, minmax(0, 1fr)); } .hlc-lin--cab b { font-size: 12.5px; } }
 @media (max-width: 640px) { .hlc-lin { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; } .hlc-lin--cab b { font-size: 10px; letter-spacing: -.35px; overflow: visible; } }
 
+a.hlc-bt { text-decoration: none; display: inline-block; text-align: center; }
 </style>
 </head>
 <body>
@@ -5895,8 +5896,20 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
   };
   var SONHOS = { conhecimento: "Conhecimento", liberdade: "Liberdade", poder: "Poder" };
   var CAMINHOS = { companheirismo: "Companheirismo", forca: "Força", enganacao: "Enganação" };
-  var PASSOS = [["especie", "Espécie"], ["origem", "Origem"], ["categoria", "Categoria"], ["atributos", "Atributos"], ["pericias", "Perícias"], ["metodos", "Métodos"], ["talentos", "Talentos"], ["compras", "Compras"], ["rosto", "Rosto"]];
-  var novo = () => ({ v: 1, raca: null, variante: null, comuns: [], especificos: [], doTraco: {}, defMestre: null, origem: null, talOrigem: null, equip: {}, cat: null, principal: null, hb: [null, null], dominio: null, vizinha: null, especie: [], livreOrigem: null, livres: [], perOrigem: [], perCat: [], perSab: [], metodos: [], lado: null, talentos: [], defeitos: [], compras: {}, nome: "", img: "", token: "", sonho: null, caminho: null });
+  // Passo 0: em que nível o personagem começa. Valores do Livro do Jogador, "O que cada nível dá".
+  var FAIXAS = [[1, "Início", "Primeiro passo. Ninguém ouviu falar de você."], [2, "Início", "Já escolheu um rumo, mas ainda está aprendendo."], [4, "Treinado", "Sabe lutar e já sobreviveu a mais de uma má ideia."], [6, "Experiente", "Tem nome entre quem conhece o ramo."], [8, "Veterano", "Poucos querem cruzar com você sozinhos."], [10, "Mestre", "Outros viajam para aprender com você."]];
+  var GANHOS_NIVEL = [[2, "Caminho da Categoria, Habilidade Básica, Talento de Combate e Talento de Perícia"], [3, "Estilo da Categoria, Explosão de Potencial, Habilidade Básica, Talento de Espécie e Aumento de Perícia"], [4, "2 Aumentos de atributo, Talento Geral e Talento de Perícia"], [5, "Acúmulo de Aura, Aumento de Perícia e Especialista em armas, técnicas, defesas e Percepção"], [6, "Característica do Caminho, Talento de Combate e Talento de Perícia"], [7, "Rajada e Aumento de Perícia, que já pode chegar a Mestre"], [8, "2 Aumentos de atributo, Talento Geral e Talento de Perícia"], [9, "Método avançado, Talento de Espécie e Aumento de Perícia"], [10, "Característica do Caminho, Talento de Combate e Talento de Perícia"]];
+  var GANHOS_SEM = [[2, "Talento de Combate e Talento de Perícia"], [3, "Habilidade Básica, Talento de Espécie e Aumento de Perícia"], GANHOS_NIVEL[2], [5, "Aumento de Perícia e Especialista em armas, defesas e Percepção"], [6, "Habilidade Básica, Talento de Combate e Talento de Perícia"], GANHOS_NIVEL[5], GANHOS_NIVEL[6], [9, "Habilidade Básica, método avançado, Talento de Espécie e Aumento de Perícia"], [10, "Talento de Combate e Talento de Perícia"]];
+  var XP_NIVEL = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000];
+  // Metade do que o personagem teria ganhado até ali (capítulo Recompensas).
+  var DINHEIRO_NIVEL = { 2: 500, 4: 2500, 6: 7500, 8: 18500, 10: 43500 };
+  var ate = (nv, ...l2) => l2.filter((x2) => nv >= x2).length;
+  /** 1 Treinado, 2 Especialista, 3 Mestre, 4 Lendário. O Aprimorador se adianta. */
+  var grauDoNivel = (nv, apr) => 1 + (apr ? ate(nv, 3, 11, 17) : ate(nv, 5, 13, 19));
+  var niveisHb = (cat, nv) => (cat === "sem" ? [1, 1, 3, 6, 9] : cat === "emi" ? [1, 1, 2, 2, 3] : [1, 1, 2, 3]).filter((x2) => x2 <= nv);
+  var caminhosDe = (K2) => K2 ? compendio("geral").docs.filter((d2) => d2.type === "subclass" && d2.system.classIdentifier === K2.nome.toLowerCase()) : [];
+  var PASSOS = [["nivel", "Nível"], ["especie", "Espécie"], ["origem", "Origem"], ["categoria", "Categoria"], ["atributos", "Atributos"], ["pericias", "Perícias"], ["metodos", "Métodos"], ["talentos", "Talentos"], ["compras", "Compras"], ["rosto", "Rosto"]];
+  var novo = () => ({ v: 1, nivel: 1, aum: {}, perNivel: [], subclasse: null, metodosAv: [], raca: null, variante: null, comuns: [], especificos: [], doTraco: {}, defMestre: null, origem: null, talOrigem: null, equip: {}, cat: null, principal: null, hb: [null, null], dominio: null, vizinha: null, especie: [], livreOrigem: null, livres: [], perOrigem: [], perCat: [], perSab: [], metodos: [], lado: null, talentos: [], defeitos: [], compras: {}, nome: "", img: "", token: "", sonho: null, caminho: null });
   var andar = (nos, fn) => {
     for (const n3 of nos ?? []) {
       if (!n3) continue;
@@ -5916,11 +5929,20 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     mais(st2.livreOrigem);
     mais(principal);
     st2.livres.forEach(mais);
+    const N = num(st2.nivel) || 1, meio = {};
+    for (const l2 of [4, 8]) if (N >= l2) for (const k2 of st2.aum[l2] ?? []) {
+      if (mod2[k2] < 4) mod2[k2]++;
+      else if (meio[k2]) {
+        meio[k2] = 0;
+        mod2[k2]++;
+      } else meio[k2] = 1;
+    }
     const nos = [...st2.hb, ...st2.talentos, ...[...st2.comuns, ...st2.especificos].filter((u2) => st2.doTraco[u2]).map((u2) => ({ u: u2, r: st2.doTraco[u2] }))], rank = { ...V3?.per ?? {} }, treina = (k2) => {
       rank[k2] = num(rank[k2]) + 1;
     };
     [...st2.perOrigem, ...st2.perCat, ...st2.perSab].forEach(treina);
     andar(nos, (n4) => (n4.r?.pericias ?? []).forEach(treina));
+    st2.perNivel.forEach(treina);
     if (O2) rank.prs = 1;
     const fixos = { talentos: [], defeitos: [] };
     for (const n4 of V3?.talentos ?? []) {
@@ -5937,7 +5959,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       const t2 = C3.porUuid.get(u2);
       if (t2) tem.add(sa(t2.nome));
     };
-    [...fixos.talentos, ...fixos.defeitos, ...st2.comuns, ...st2.especificos, ...st2.metodos, ...st2.defeitos].forEach(marca);
+    [...fixos.talentos, ...fixos.defeitos, ...st2.comuns, ...st2.especificos, ...st2.metodos, ...st2.metodosAv, ...st2.defeitos].forEach(marca);
     andar(nos, (n4) => marca(n4.u));
     const uma = (k2) => k2 === "dex" || k2 === "con" ? "con" : k2 ? "int" : null, somas = { con: 0, dex: 0, int: 0 }, soma1 = (k2) => {
       if (uma(k2)) somas[uma(k2)]++;
@@ -5946,26 +5968,29 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     soma1(salvaOrigem);
     soma1(V3?.salva);
     andar(nos, (n4) => soma1(n4.r?.salva));
-    const defesas = Object.fromEntries(Object.keys(SALVAS).map((k2) => [k2, 10 + mod2[k2] + num(K2?.defesas[k2]) + somas[k2]]));
+    const defesas = Object.fromEntries(Object.keys(SALVAS).map((k2) => [k2, 8 + 2 * grauDoNivel(N, st2.cat === "apr" && k2 !== "int") + mod2[k2] + num(K2?.defesas[k2]) + somas[k2]]));
     const especies = /* @__PURE__ */ new Set();
     if (tipo) especies.add({ humano: "humano", kiriko: "kiriko", formiga: "formiga quimera" }[tipo]);
     if (tipo === "humano" && V3) especies.add(VARIANTE[st2.variante]);
-    const ficha2 = { nivel: 1, mod: mod2, rank, salva: { con: 1, dex: 1, int: 1 }, origem: sa(org?.nome), especies, tem };
+    const ficha2 = { nivel: N, mod: mod2, rank, salva: Object.fromEntries(Object.keys(SALVAS).map((k2) => [k2, grauDoNivel(N, st2.cat === "apr" && k2 !== "int")])), origem: sa(org?.nome), especies, tem };
     const pontos = st2.defeitos.reduce((s2, u2) => s2 + pontosDe(C3.porUuid.get(u2)), 0);
-    const vagas = { talentos: 1 + (tipo ? 1 : 0) + num(V3?.extra) + num(O2?.talentos.livre) + Math.floor(pontos / 2), sab: Math.max(0, mod2.wis), cat: K2?.per ?? 0, org: O2?.pericias.n ?? 0 };
-    vagas.especie = tipo ? 1 + (tipo === "formiga" ? 0 : num(V3?.extra)) : 0;
+    const doNivel = { Combate: ate(N, 2, 6, 10), Geral: ate(N, 4, 8), "Perícia": Math.floor(N / 2), "Espécie": ate(N, 3, 9) };
+    const extraCat = N < 2 ? 0 : { emi: 1, con: 2 }[st2.cat] ?? 0, livresTal = 1 + (tipo ? 1 : 0) + num(V3?.extra) + num(O2?.talentos.livre) + Math.floor(pontos / 2) + extraCat;
+    const vagas = { livresTal, doNivel, hb: niveisHb(st2.cat, N).length, perNivel: Math.floor((N - 1) / 2), metodosAv: ate(N, 9), aum: [4, 8].filter((x2) => N >= x2), talentos: livresTal + Object.values(doNivel).reduce((p2, q2) => p2 + q2, 0), sab: Math.max(0, mod2.wis), cat: K2?.per ?? 0, org: O2?.pericias.n ?? 0 };
+    vagas.especie = (tipo ? 1 + (tipo === "formiga" ? 0 : num(V3?.extra)) : 0) + doNivel["Espécie"];
     C3.loja ??= lojaDe(C3);
     const compras = Object.entries(st2.compras ?? {}).map(([u2, n4]) => ({ u: u2, n: Math.floor(num(n4)), it: C3.loja.porUuid.get(u2) })).filter((x2) => x2.n > 0 && x2.it?.preco > 0);
-    const gasto = compras.reduce((s2, x2) => s2 + x2.it.preco * x2.n, 0), sobra = num(yen) + num(O2?.dinheiro) - gasto;
+    const gasto = compras.reduce((s2, x2) => s2 + x2.it.preco * x2.n, 0), inicial = O2 ? num(O2.dinheiro) + (DINHEIRO_NIVEL[N] ?? 0) : 0, sobra = num(yen) + inicial - gasto;
     const dono = nos.find((n4) => n4?.r?.principal), cd = dono?.r.principal ?? principal;
     const ki = [...tem].some((t2) => /^canalizacao de ki/.test(t2)) ? 5 : 0;
     const contas = {
-      pve: E2 ? E2.pve + mod2.con : null,
-      pv: K2 && E2 ? K2.dado + E2.pv + mod2.con : null,
+      nivel: N,
+      pve: E2 ? E2.pve + mod2.con + N - 1 : null,
+      pv: K2 && E2 ? K2.dado + E2.pv + mod2.con + (N - 1) * (K2.dado / 2 + 1 + mod2.con) : null,
       defesas,
-      cd: cd ? 12 + mod2[cd] : null,
-      estamina: Math.max(4, 8 + mod2.con) * (sem ? 2 : 1) + ki,
-      dinheiro: num(O2?.dinheiro),
+      cd: cd ? 10 + 2 * grauDoNivel(N, st2.cat === "apr") + mod2[cd] : null,
+      estamina: Math.max(4, 6 + 2 * N + mod2.con) * (sem ? 2 : 1) + ki,
+      dinheiro: inicial,
       base: num(yen),
       gasto,
       sobra,
@@ -5986,18 +6011,24 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     });
     if (!st2.cat) falta("categoria", "Escolha a Categoria ou Sem Categoria.");
     if (sem && !st2.principal) falta("categoria", "Escolha o atributo principal.");
-    if (st2.cat && st2.hb.filter(Boolean).length < 2) falta("categoria", `Falta ${n3(2 - st2.hb.filter(Boolean).length, "Habilidade Básica", "Habilidades Básicas")}.`);
+    if (K2 && N >= 2 && !st2.subclasse) falta("categoria", "Escolha o Caminho da Categoria.");
+    if (st2.cat && st2.hb.filter(Boolean).length < vagas.hb) falta("categoria", `Falta ${n3(vagas.hb - st2.hb.filter(Boolean).length, "Habilidade Básica", "Habilidades Básicas")}.`);
     if (K2 && !st2.dominio) falta("categoria", "Escolha o Domínio de Aura.");
     if (K2 && DOMINIOS[st2.dominio]?.viz && !st2.vizinha) falta("categoria", "Escolha a Categoria vizinha do Domínio.");
     if (st2.especie.length < 2) falta("atributos", `Falta ${n3(2 - st2.especie.length, "Aumento")} da Espécie.`);
     if (O2 && !st2.livreOrigem) falta("atributos", "Falta o Aumento livre da Origem.");
     if (st2.livres.length < LIVRES) falta("atributos", `Falta ${n3(LIVRES - st2.livres.length, "Aumento livre", "Aumentos livres")}.`);
+    for (const l2 of vagas.aum) if ((st2.aum[l2] ?? []).length < 2) falta("atributos", `Falta ${n3(2 - (st2.aum[l2] ?? []).length, "Aumento")} do ${l2}º nível.`);
     if (!O2) falta("pericias", "Escolha a Origem primeiro.");
     if (st2.perOrigem.length < vagas.org) falta("pericias", `Falta ${n3(vagas.org - st2.perOrigem.length, "perícia")} da Origem.`);
     if (st2.perCat.length < vagas.cat) falta("pericias", `Falta ${n3(vagas.cat - st2.perCat.length, "perícia")} da Categoria.`);
     if (st2.perSab.length < vagas.sab) falta("pericias", `Falta ${n3(vagas.sab - st2.perSab.length, "perícia")} de Inteligência.`);
     if (st2.perSab.length > vagas.sab) falta("pericias", `Tire ${n3(st2.perSab.length - vagas.sab, "perícia")} de Inteligência: o atributo mudou.`);
-    for (const [k2, r] of Object.entries(rank)) if (r > 2 && k2 !== "prs") falta("pericias", `${nomePericia(k2)} passou de ${GRAUS[2]}, o limite do 1º nível.`);
+    const teto = tetoPericia(N), mestres = Math.max(0, vagas.perNivel - 2);
+    for (const [k2, r] of Object.entries(rank)) if (r > teto && k2 !== "prs") falta("pericias", `${nomePericia(k2)} passou de ${GRAUS[teto]}, o limite do ${N}º nível.`);
+    if (st2.perNivel.length < vagas.perNivel) falta("pericias", `Falta ${n3(vagas.perNivel - st2.perNivel.length, "Aumento de Perícia", "Aumentos de Perícia")} do nível.`);
+    if (st2.perNivel.filter((k2, i2, l2) => rank[k2] > 2 && l2.indexOf(k2) === i2).length > mestres) falta("pericias", `Só os Aumentos do 7º nível em diante chegam a Mestre: até ${n3(mestres, "perícia")}.`);
+    if (st2.metodosAv.length < vagas.metodosAv) falta("metodos", "Falta o método avançado do 9º nível.");
     if (st2.metodos.length < 3) falta("metodos", `Falta ${n3(3 - st2.metodos.length, "método")}.`);
     const usados = st2.talentos.length;
     if (usados < vagas.talentos) falta("talentos", `Falta ${n3(vagas.talentos - usados, "talento")}.`);
@@ -6009,15 +6040,20 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
         if (q2.length) falta("talentos", `${d2.nome} pede ${q2.join("; ")}.`);
       }
     });
+    // Cada talento de nível ocupa o lugar do próprio tipo; o de Perícia também cabe no lugar de um Geral.
+    const conta = { Combate: 0, Geral: 0, "Perícia": 0, "Espécie": 0 };
+    for (const t2 of st2.talentos) conta[grupoDe(C3.porUuid.get(t2.u)) || "Geral"]++;
+    const passa = (k2) => Math.max(0, conta[k2] - doNivel[k2]), folgaGeral = Math.max(0, doNivel.Geral - conta.Geral);
+    const fora = { Combate: passa("Combate"), Geral: passa("Geral"), "Perícia": Math.max(0, passa("Perícia") - folgaGeral), "Espécie": passa("Espécie") }, demais = Object.values(fora).reduce((p2, q2) => p2 + q2, 0) - livresTal;
+    if (N > 1 && demais > 0) falta("talentos", `${n3(demais, "talento está", "talentos estão")} no lugar errado. O nível pede ${Object.entries(doNivel).filter(([, q2]) => q2).map(([k2, q2]) => `${q2} de ${k2}`).join(", ")}; sobram ${livresTal} livres.`);
     const deEspecie = st2.talentos.filter((t2) => grupoDe(C3.porUuid.get(t2.u)) === "Espécie").length;
     if (deEspecie > vagas.especie) falta("talentos", `Tire ${n3(deEspecie - vagas.especie, "Talento")} de Espécie: só os que a sua espécie dá podem ser desse tipo.`);
     if (tipo === "formiga" && num(V3?.extra)) {
-      const fora = st2.talentos.filter((t2) => /Combate|Espécie/.test(grupoDe(C3.porUuid.get(t2.u)))).length;
-      if (fora > vagas.talentos - 1) falta("talentos", "Um dos talentos precisa ser Geral ou de Perícia, por causa da variante.");
+      if (conta.Combate + conta["Espécie"] > vagas.talentos - 1 - doNivel.Geral - doNivel["Perícia"]) falta("talentos", "Um dos talentos precisa ser Geral ou de Perícia, por causa da variante.");
     }
     if (sobra < 0) falta("compras", `As compras passaram do dinheiro em ¥ ${(-sobra).toLocaleString("pt-BR")}. Devolva algum item.`);
     if (!st2.nome.trim()) falta("rosto", "Escreva o nome.");
-    return { salvaOrigem, raca, tipo, E: E2, V: V3, org, O: O2, sem, K: K2, mod: mod2, rank, ficha: ficha2, vagas, contas, compras, erros, fixos, pontos, nos, total: Object.values(erros).flat().length };
+    return { N, meio, salvaOrigem, raca, tipo, E: E2, V: V3, org, O: O2, sem, K: K2, mod: mod2, rank, ficha: ficha2, vagas, contas, compras, erros, fixos, pontos, nos, total: Object.values(erros).flat().length };
   }
   var grupoDe = (t2) => !t2 ? "" : /Talentos de Perícia$/.test(t2.pasta) ? "Perícia" : /Talentos Especiais\//.test(t2.pasta) ? "Espécie" : /^(<[^>]+>|\s)*Talento de Combate/.test(t2.html) ? "Combate" : "Geral";
   var pontosDe = (t2) => num(t2?.pasta.match(/Defeitos - (\d)|\/(\d) Pontos?/)?.slice(1).find(Boolean));
@@ -6094,12 +6130,35 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     const nomeClasse = M3.sem ? "Sem Categoria" : M3.K.nome, cu = C3.lista.find((x2) => x2.pack === "categorias" && x2.tipo === "class" && x2.nome === nomeClasse)?.uuid;
     const classe = await pega(cu);
     if (!classe) throw new Error(`Classe não encontrada: ${nomeClasse}`);
-    classe.system.levels = 1;
+    const N = M3.N;
+    classe.system.levels = N;
     const principal = M3.contas.principal;
     classe.system.primaryAbility = { value: [principal], all: true };
     if (classe.system.spellcasting?.progression && classe.system.spellcasting.progression !== "none") classe.system.spellcasting.ability = principal;
-    for (const adv2 of Object.values(classe.system.advancement ?? {})) if (adv2?.type === "HitPoints") adv2.value = { ...adv2.value ?? {}, 1: "max" };
+    for (const adv2 of Object.values(classe.system.advancement ?? {})) if (adv2?.type === "HitPoints") adv2.value = { ...adv2.value ?? {}, 1: "max", ...Object.fromEntries(Array.from({ length: N - 1 }, (_3, i2) => [i2 + 2, "avg"])) };
     if (M3.K) await pega(C3.achar(M3.E.itemPV, /^Espécies/)?.uuid);
+    // Características que a Categoria e o Caminho dão até o nível escolhido.
+    const concede = async (dono2) => {
+      for (const [id, a2] of Object.entries(dono2.system.advancement ?? {})) {
+        if (a2?.type !== "ItemGrant" || !(num(a2.level) <= N)) continue;
+        const added2 = {};
+        for (const { uuid } of a2.configuration?.items ?? []) {
+          if (itens.some((i2) => i2._stats?.compendiumSource === uuid)) continue;
+          const o2 = await pega(uuid, { HunterLegacy: { sourceId: uuid, advancementOrigin: `${dono2._id}.${a2._id ?? id}` } });
+          if (o2) added2[o2._id] = uuid;
+        }
+        a2.value = { ...a2.value ?? {}, added: added2 };
+      }
+    };
+    if (N > 1) {
+      await concede(classe);
+      const sub = M3.K && st2.subclasse ? await pega(st2.subclasse) : null;
+      if (sub) {
+        await concede(sub);
+        for (const a2 of Object.values(classe.system.advancement ?? {})) if (a2?.type === "Subclass") a2.value = { document: sub._id, uuid: st2.subclasse };
+      }
+      for (const a2 of Object.values(classe.system.advancement ?? {})) if (a2?.type === "AbilityScoreImprovement" && num(a2.level) <= N) a2.value = { type: "asi", assignments: Object.fromEntries((st2.aum[a2.level] ?? []).map((k2) => [k2, 2])) };
+    }
     const arvore = async (n3, pai, flags2) => {
       const o2 = await pega(n3.u, flags2);
       if (!o2) return null;
@@ -6113,26 +6172,26 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       }
       return o2;
     };
-    const adv = Object.values(classe.system.advancement ?? {}).find((x2) => x2._id === HB_ADV) ?? null, added = {};
-    for (const n3 of st2.hb) {
+    const adv = Object.values(classe.system.advancement ?? {}).find((x2) => x2._id === HB_ADV) ?? null, added = {}, nvHb = niveisHb(st2.cat, N);
+    for (const [iHb, n3] of st2.hb.entries()) {
       const o2 = await arvore(n3, null);
       if (!o2) continue;
       set(o2, `flags.${SYS}.hbItem`, true);
       if (adv) {
-        added[o2._id] = n3.u;
+        (added[nvHb[iHb]] ??= {})[o2._id] = n3.u;
         set(o2, "flags.HunterLegacy", { sourceId: n3.u, advancementOrigin: `${classe._id}.${HB_ADV}` });
       }
     }
-    if (adv) adv.value = { ...adv.value ?? {}, added: { ...adv.value?.added ?? {}, 1: added } };
+    if (adv) adv.value = { ...adv.value ?? {}, added: { ...adv.value?.added ?? {}, ...added } };
     for (const u2 of M3.fixos.talentos) await pega(u2);
     for (const n3 of st2.talentos) await arvore(n3, null);
     for (const u2 of [...M3.fixos.defeitos, ...st2.defeitos, st2.defMestre].filter(Boolean)) await pega(u2);
     for (const u2 of [...st2.comuns, ...st2.especificos]) await arvore({ u: u2, r: st2.doTraco[u2] }, null);
-    const metodos = [...st2.metodos];
+    const metodos = [...st2.metodos, ...st2.metodosAv];
     andar(M3.nos, (n3) => {
       if (/^Métodos de Combate/.test(C3.porUuid.get(n3.u)?.pasta ?? "")) metodos.push(n3.u);
     });
-    for (const u2 of st2.metodos) await pega(u2);
+    for (const u2 of [...st2.metodos, ...st2.metodosAv]) await pega(u2);
     const tecnicas = /* @__PURE__ */ new Set();
     for (const u2 of metodos) for (const t2 of await tecnicasDoMetodo(C3, u2)) tecnicas.add(t2);
     for (const t2 of tecnicas) await pega(t2, { [SYS]: { creationItem: true } });
@@ -6160,6 +6219,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
         }
       }
     }
+    if (M3.K && N >= 3) itens.push({ _id: novoId2(), type: "feat", name: "Explosão de Potencial", img: "icons/svg/explosion.svg", system: { description: { value: "<p>Quando a aura gerada na rodada não bastar para ativar uma técnica, pague com a sua Aura Total. Cada PA tirado dali custa 1 PA a mais. 3 vezes por descanso longo.</p>" } }, flags: { [SYS]: { creationItem: true } } });
     if (M3.K && st2.dominio) {
       const d2 = DOMINIOS[st2.dominio];
       itens.push({ _id: novoId2(), type: "feat", name: `Domínio de Aura: ${d2.nome}${st2.vizinha ? ` (${st2.vizinha})` : ""}`, img: "icons/svg/aura.svg", system: { description: { value: `<p>${d2.diz}</p>` } }, flags: { [SYS]: { creationItem: true }, [NS3]: { dominio: { tipo: st2.dominio, vizinha: st2.vizinha } } } });
@@ -6167,7 +6227,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     const up = { name: st2.nome.trim(), "prototypeToken.name": st2.nome.trim() }, tok = st2.token || st2.img;
     if (st2.img) up.img = st2.img;
     if (tok) up["prototypeToken.texture.src"] = tok;
-    for (const k2 of Object.keys(ATTR)) up[`system.abilities.${k2}.value`] = 10 + 2 * M3.mod[k2];
+    for (const k2 of Object.keys(ATTR)) up[`system.abilities.${k2}.value`] = 10 + 2 * M3.mod[k2] + num(M3.meio[k2]);
     for (const k2 of Object.keys(SALVAS)) up[`system.abilities.${k2}.proficient`] = 1;
     for (const [k2, r] of Object.entries(M3.rank)) if (r > 0) {
       up[`system.skills.${k2}.value`] = Math.min(2, r);
@@ -6179,7 +6239,8 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     up[`flags.${NS3}.profissao`] = M3.O.profissao;
     up[`flags.${NS3}.criador`] = true;
     up[`flags.${NS3}.salvas`] = { origem: M3.salvaOrigem };
-    let pn = M3.K ? 6 : 0, pt2 = M3.K ? 20 : 0;
+    up["system.details.xp.value"] = XP_NIVEL[N - 1];
+    let pn = M3.K ? 6 * N : 0, pt2 = M3.K ? 20 : 0;
     andar(M3.nos, (n3) => {
       pn += num(n3.r?.pn);
       pt2 += num(n3.r?.pt);
@@ -6231,6 +6292,8 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       const l2 = Array.isArray(actor.flags?.[NS3]?.p2pendente) ? actor.flags[NS3].p2pendente : [];
       await actor.setFlag(NS3, "p2pendente", [...l2, `Domínio Híbrido: marque a habilidade menor ★ de ${st2.vizinha}.`]);
     }
+    const meios = Object.entries(M3.meio).filter(([, q2]) => q2).map(([k2]) => ATTR[k2]);
+    if (meios.length) await actor.setFlag(NS3, "p2pendente", [...actor.flags?.[NS3]?.p2pendente ?? [], `Meio Aumento guardado em ${meios.join(" e ")}: outro meio completa +1.`]);
     const hp = actor.system.attributes?.hp, vida = {};
     if (num(hp?.max) > 0) vida["system.attributes.hp.value"] = hp.max;
     if (num(actor.system.attributes?.pve?.max) > 0) vida["system.attributes.pve.value"] = actor.system.attributes.pve.max;
@@ -6354,7 +6417,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       this.guardar();
       const corpo = this.el.querySelector(".hlc-corpo"), rola = topo ? 0 : corpo?.scrollTop ?? 0, foco = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null;
       this.el.dataset.nen = this.M.K ? this.st.cat : "none";
-      this.el.innerHTML = `<header class="hlc-topo"><h1>Criar personagem</h1><nav aria-label="Passos">${PASSOS.map(([k2, n3], i2) => `<button type="button" data-a="ir" data-v="${i2}" ${i2 === this.passo ? 'aria-current="step"' : ""} class="${this.M.erros[k2].length ? "" : "is-ok"}"><i>${i2 + 1}</i><span>${n3}</span></button>`).join("")}</nav><button type="button" class="hlc-x" data-a="fechar" aria-label="Fechar e guardar o rascunho">×</button></header>
+      this.el.innerHTML = `<header class="hlc-topo"><h1>Criar personagem</h1><nav aria-label="Passos">${PASSOS.map(([k2, n3], i2) => `<button type="button" data-a="ir" data-v="${i2}" ${i2 === this.passo ? 'aria-current="step"' : ""} class="${this.M.erros[k2].length ? "" : "is-ok"}"><i>${i2}</i><span>${n3}</span></button>`).join("")}</nav><button type="button" class="hlc-x" data-a="fechar" aria-label="Fechar e guardar o rascunho">×</button></header>
       <main class="hlc-corpo"><section class="hlc-passo ${topo ? "is-nova " : ""}hlc-passo--${this.id}">${this[this.id]()}</section></main><aside class="hlc-ficha"></aside><footer class="hlc-pe"></footer>`;
       this.lateral();
       this.rodape();
@@ -6380,7 +6443,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       const res = [M3.sem || !M3.K ? ["PVE", v2(c3.pve), "pve"] : ["PV", v2(c3.pv), "pv"], M3.K ? ["PVE", v2(c3.pve), "pve"] : null, ["CD do Nen", v2(c3.cd), ""], ["Estamina", c3.estamina, "est"]].filter(Boolean);
       const per = Object.entries(M3.rank).filter(([, r]) => r > 0).map(([k2, r]) => k2 === "prs" ? `Profissão: ${M3.O?.profissao ?? ""}` : r > 1 ? `${nomePericia(k2)} (${GRAUS[Math.min(4, r)]})` : nomePericia(k2)).sort((a2, b2) => a2.localeCompare(b2, "pt"));
       this.el.querySelector(".hlc-ficha").innerHTML = `<div class="hlc-rosto"><img src="${esc5(st2.img || M3.raca?.img || SILHUETA)}" alt=""></div>
-      <h3>${esc5(st2.nome || "Sem nome")}</h3><p class="hlc-quem">${esc5([M3.V ? `${M3.raca.nome}, ${M3.V.nome}` : M3.raca?.nome, M3.org?.nome, M3.K?.nome ?? (M3.sem ? "Sem Categoria" : "")].filter(Boolean).join(" · ") || "Comece pela espécie")}</p>
+      <h3>${esc5(st2.nome || "Sem nome")}</h3><p class="hlc-quem">${esc5([`${M3.N}º nível`, M3.V ? `${M3.raca.nome}, ${M3.V.nome}` : M3.raca?.nome, M3.org?.nome, M3.K?.nome ?? (M3.sem ? "Sem Categoria" : "")].filter(Boolean).join(" · "))}</p>
       <div class="hlc-res">${res.map(([n3, x2, k2]) => `<span class="${k2 ? `is-${k2}` : ""}"><small>${n3}</small><b>${x2}</b></span>`).join("")}</div>
       <div class="hlc-ats">${Object.entries(ATTR).map(([k2, n3]) => `<span class="${c3.principal === k2 ? "is-pri" : ""}"><small>${n3}</small><b>${sinal(M3.mod[k2])}</b></span>`).join("")}</div>
       <dl>${Object.entries(SALVAS).map(([k2, n3]) => `<div><dt>${n3}</dt><dd>${c3.defesas[k2]}</dd></div>`).join("")}</dl>
@@ -6416,6 +6479,10 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
         const t2 = this.C.porUuid.get(u2);
         return t2 ? `<details><summary><img src="${esc5(t2.img)}" alt=""><b>${esc5(t2.nome)}</b></summary><div>${limpo(t2.html)}</div></details>` : "";
       }).join("")}</div>` : "";
+    }
+    nivel() {
+      const { st: st2, M: M3 } = this;
+      return this.titulo("Em que ponto da história você começa?", "Combine com o Mestre. O nível muda a vida, os talentos, as perícias e o que aparece nos próximos passos.") + `<div class="hlc-grade hlc-grade--3">${FAIXAS.map(([n3, nome2, diz]) => this.cartao("nivel", n3, M3.N === n3, "", nome2, diz, `${n3}º nível`)).join("")}</div>` + (M3.N > 1 ? `<h3>O que você já ganhou</h3><ul class="hlc-para">${(M3.sem ? GANHOS_SEM : GANHOS_NIVEL).filter(([n3]) => n3 <= M3.N).map(([n3, t2]) => `<li><b>${n3}º</b> ${t2}</li>`).join("")}</ul><p class="hlc-nota">O dinheiro também sobe: ¥ ${DINHEIRO_NIVEL[M3.N].toLocaleString("pt-BR")} a mais que o da Origem. O Mestre pode mudar esse valor.</p>` : "");
     }
     especie() {
       const { st: st2, M: M3 } = this, racas = this.C.lista.filter((x2) => x2.tipo === "race" && x2.pack === "geral" && tipoEspecie(x2.nome)).sort((a2, b2) => a2.nome.localeCompare(b2.nome, "pt"));
@@ -6457,7 +6524,11 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       if (!st2.cat) return h2;
       const chips = (a2, l2, sel) => `<div class="hlc-chips">${l2.map(([k2, n3]) => `<button type="button" data-a="${a2}" data-v="${k2}" aria-pressed="${sel === k2}">${n3}</button>`).join("")}</div>`;
       if (M3.sem) h2 += `<h3>Atributo principal <small>entra na CD e recebe 1 Aumento</small></h3>${chips("principal", PRINCIPAIS_SEM.map((k2) => [k2, ATTR[k2]]), st2.principal)}`;
-      h2 += `<h3>Habilidades Básicas</h3><div class="hlc-vagas">${this.vaga("hb", 0, st2.hb[0]?.u, M3.K?.inatas ? "Escolher a Inata" : "Escolher habilidade", this.trouxe(st2.hb[0]) || (M3.K?.inatas ? `Inata: ${M3.K.inatas.join(" ou ")}` : ""))}${this.vaga("hb", 1, st2.hb[1]?.u, "Escolher habilidade", this.trouxe(st2.hb[1]))}</div>`;
+      if (M3.K && M3.N >= 2) h2 += `<h3>Caminho <small>dá uma característica no 2º, no 6º e no 10º nível</small></h3><div class="hlc-grade">${caminhosDe(M3.K).map((d2) => {
+        const u2 = `Compendium.${V42}.geral.Item.${d2._id}`;
+        return this.cartao("subclasse", u2, st2.subclasse === u2, d2.img, d2.name, plano(d2.system.description?.value ?? "").replaceAll("¶", " ").trim().slice(0, 200));
+      }).join("")}</div>`;
+      h2 += `<h3>Habilidades Básicas <small>${st2.hb.filter(Boolean).length} de ${M3.vagas.hb}</small></h3><div class="hlc-vagas">${this.vaga("hb", 0, st2.hb[0]?.u, M3.K?.inatas ? "Escolher a Inata" : "Escolher habilidade", this.trouxe(st2.hb[0]) || (M3.K?.inatas ? `Inata: ${M3.K.inatas.join(" ou ")}` : ""))}${Array.from({ length: M3.vagas.hb - 1 }, (_3, i2) => this.vaga("hb", i2 + 1, st2.hb[i2 + 1]?.u, "Escolher habilidade", this.trouxe(st2.hb[i2 + 1]))).join("")}</div>`;
       if (M3.K) {
         h2 += `<h3>Domínio de Aura</h3><div class="hlc-grade">${Object.entries(DOMINIOS).filter(([, d2]) => !d2.so || d2.so.includes(st2.cat)).map(([k2, d2]) => this.cartao("dominio", k2, st2.dominio === k2, "", d2.nome, d2.diz)).join("")}</div>`;
         if (DOMINIOS[st2.dominio]?.viz) h2 += `<h3>Categoria vizinha</h3>${chips("vizinha", M3.K.vizinhas.map((n3) => [n3, n3]), st2.vizinha)}`;
@@ -6470,26 +6541,34 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
         const c3 = cel(k2);
         return c3 === "fixo" ? `<i class="is-on" title="${ATTR[k2]}: já definido">+1</i>` : c3 ? `<button type="button" data-a="${c3.a}" data-v="${k2}" aria-pressed="${c3.on}" ${c3.off ? "disabled" : ""} aria-label="${nome2}: ${ATTR[k2]}">${c3.on ? "+1" : ""}</button>` : `<i></i>`;
       }).join("")}</div>`;
-      return this.titulo("Distribua os Aumentos", "Cada Aumento vale +1. Na mesma linha, nunca dois no mesmo atributo. O máximo na criação é +4.") + `<div class="hlc-tab"><div class="hlc-lin hlc-lin--cab"><span></span>${ks.map((k2) => `<b class="${M3.contas.principal === k2 ? "is-pri" : ""}">${ATTR[k2]}</b>`).join("")}</div>
+      return this.titulo("Distribua os Aumentos", "Cada Aumento vale +1. Na mesma linha, nunca dois no mesmo atributo. O máximo na criação é +4." + (M3.N >= 4 ? " Nos Aumentos de nível, um atributo em +4 só sobe com dois meios." : "")) + `<div class="hlc-tab"><div class="hlc-lin hlc-lin--cab"><span></span>${ks.map((k2) => `<b class="${M3.contas.principal === k2 ? "is-pri" : ""}">${ATTR[k2]}</b>`).join("")}</div>
       ${linha("Espécie", `${st2.especie.length} de 2`, (k2) => ({ a: "especie", on: st2.especie.includes(k2) }))}
       ${linha("Origem", O2 ? `${ATTR[O2.atributo]} e 1 livre` : "escolha a origem antes", (k2) => !O2 ? null : k2 === O2.atributo ? "fixo" : { a: "livreOrigem", on: st2.livreOrigem === k2 })}
       ${linha("Categoria", M3.sem || M3.K ? "atributo principal" : "escolha a Categoria antes", (k2) => (M3.K?.principal ?? (M3.sem ? st2.principal : null)) === k2 ? "fixo" : null)}
       ${linha("Livres", `${st2.livres.length} de ${LIVRES}, em atributos diferentes`, (k2) => ({ a: "livres", on: st2.livres.includes(k2) }))}
-      <div class="hlc-lin hlc-lin--soma"><span><b>Total</b></span>${ks.map((k2) => `<b>${sinal(M3.mod[k2])}</b>`).join("")}</div></div>
+      ${M3.vagas.aum.map((l2) => linha(`${l2}º nível`, `${(st2.aum[l2] ?? []).length} de 2`, (k2) => ({ a: `aum${l2}`, on: (st2.aum[l2] ?? []).includes(k2) }))).join("")}
+      <div class="hlc-lin hlc-lin--soma"><span><b>Total</b></span>${ks.map((k2) => `<b>${sinal(M3.mod[k2])}${M3.meio[k2] ? "½" : ""}</b>`).join("")}</div></div>
       <ul class="hlc-para"><li><b>Força</b> golpes corpo a corpo</li><li><b>Destreza</b> tiros, arremessos e mãos</li><li><b>Agilidade</b> Reflexos e Acrobacia</li><li><b>Constituição</b> vida, Estamina e Fortitude</li><li><b>Inteligência</b> 1 perícia por ponto e estudo</li><li><b>Espírito</b> Vontade, Percepção e recuperar aura</li><li><b>Presença</b> convencer, enganar e intimidar</li></ul>`;
     }
     pericias() {
       const { st: st2, M: M3 } = this;
       const bloco = (onde, nome2, n3) => `<h3>${nome2} <small>${st2[onde].length} de ${n3}</small></h3><div class="hlc-chips">${livresPara(st2, M3, onde).map((p2) => `<button type="button" data-a="per" data-v="${onde}:${p2.k}" aria-pressed="${p2.minha}" ${p2.ocupada ? 'disabled title="Você já tem"' : ""}>${esc5(p2.nome)}</button>`).join("")}</div>`;
-      return this.titulo("No que você é bom?", "Você fica Treinado em cada uma. Percepção é de todos, e a Profissão vem da Origem.") + (M3.O ? bloco("perOrigem", `Da Origem: ${esc5(M3.org.nome)}`, M3.vagas.org) : `<p class="hlc-nota">Escolha a Origem primeiro.</p>`) + (M3.K ? bloco("perCat", `Da Categoria: ${M3.K.nome}`, M3.vagas.cat) : M3.sem ? `<p class="hlc-nota">Sem Categoria: as perícias da Categoria chegam no despertar.</p>` : "") + (M3.vagas.sab || st2.perSab.length ? bloco("perSab", "De Inteligência", M3.vagas.sab) : `<p class="hlc-nota">Cada ponto de Inteligência dá mais uma perícia aqui.</p>`);
+      return this.titulo("No que você é bom?", "Você fica Treinado em cada uma. Percepção é de todos, e a Profissão vem da Origem.") + (M3.O ? bloco("perOrigem", `Da Origem: ${esc5(M3.org.nome)}`, M3.vagas.org) : `<p class="hlc-nota">Escolha a Origem primeiro.</p>`) + (M3.K ? bloco("perCat", `Da Categoria: ${M3.K.nome}`, M3.vagas.cat) : M3.sem ? `<p class="hlc-nota">Sem Categoria: as perícias da Categoria chegam no despertar.</p>` : "") + (M3.vagas.sab || st2.perSab.length ? bloco("perSab", "De Inteligência", M3.vagas.sab) : `<p class="hlc-nota">Cada ponto de Inteligência dá mais uma perícia aqui.</p>`) + (M3.vagas.perNivel ? this.perDoNivel() : "");
+    }
+    perDoNivel() {
+      const { st: st2, M: M3 } = this, cheio = st2.perNivel.length >= M3.vagas.perNivel, teto = tetoPericia(M3.N);
+      return `<h3>Aumentos de Perícia do nível <small>${st2.perNivel.length} de ${M3.vagas.perNivel}</small></h3><p class="hlc-nota">Cada um treina uma perícia nova ou sobe uma em um grau.</p>${st2.perNivel.length ? `<div class="hlc-chips">${st2.perNivel.map((k2, i2) => `<button type="button" data-a="perDesce" data-v="${i2}" aria-pressed="true" aria-label="Tirar o Aumento de ${esc5(nomePericia(k2))}">${esc5(nomePericia(k2))} ×</button>`).join("")}</div>` : ""}<div class="hlc-chips">${pericias().map((p2) => {
+        const g2 = num(M3.rank[p2.k]);
+        return `<button type="button" data-a="perSobe" data-v="${p2.k}" ${cheio || g2 >= teto ? "disabled" : ""}>${esc5(p2.nome)}${g2 >= teto ? `: ${GRAUS[Math.min(4, g2)]}` : ` → ${GRAUS[g2 + 1]}`}</button>`;
+      }).join("")}</div>`;
     }
     metodos() {
       const { st: st2 } = this;
-      return this.titulo("Como você luta?", "Escolha o seu lado e 3 Métodos de Combate. Os Livres valem para os dois lados. Cada um traz a técnica dele.") + `<div class="hlc-grade">${this.cartao("lado", "Divergentes", st2.lado === "Divergentes", "", "Divergentes", "Não pensam só em dano: animais, cenário, música, truques e armas que ninguém leva a sério.")}${this.cartao("lado", "Especialistas", st2.lado === "Especialistas", "", "Especialistas", "Estilos de quem dominou uma arma ou uma arte.")}</div>` + (st2.lado ? `<h3>Métodos <small>${st2.metodos.length} de 3</small></h3><div class="hlc-vagas">${[0, 1, 2].map((i2) => this.vaga("metodo", i2, st2.metodos[i2], "Escolher método", this.C.porUuid.get(st2.metodos[i2])?.pasta.replace("Métodos de Combate/", "").split("/").join(" · ") ?? "")).join("")}</div><p class="hlc-nota">Métodos Livres não têm lado: pegue quantos quiser, junto com os do seu.</p>` : "");
+      return this.titulo("Como você luta?", "Escolha o seu lado e 3 Métodos de Combate. Os Livres valem para os dois lados. Cada um traz a técnica dele.") + `<div class="hlc-grade">${this.cartao("lado", "Divergentes", st2.lado === "Divergentes", "", "Divergentes", "Não pensam só em dano: animais, cenário, música, truques e armas que ninguém leva a sério.")}${this.cartao("lado", "Especialistas", st2.lado === "Especialistas", "", "Especialistas", "Estilos de quem dominou uma arma ou uma arte.")}</div>` + (st2.lado ? `<h3>Métodos <small>${st2.metodos.length} de 3</small></h3><div class="hlc-vagas">${[0, 1, 2].map((i2) => this.vaga("metodo", i2, st2.metodos[i2], "Escolher método", this.C.porUuid.get(st2.metodos[i2])?.pasta.replace("Métodos de Combate/", "").split("/").join(" · ") ?? "")).join("")}</div><p class="hlc-nota">Métodos Livres não têm lado: pegue quantos quiser, junto com os do seu.</p>` : "") + (this.M.vagas.metodosAv ? `<h3>Método avançado <small>9º nível</small></h3><div class="hlc-vagas">${this.vaga("metodoAv", 0, st2.metodosAv[0], "Escolher método avançado", this.C.porUuid.get(st2.metodosAv[0])?.pasta.split("/").pop() ?? "")}</div><p class="hlc-nota">Pede um método seu que use a mesma arma. Aparecem os de técnica Auxiliar ou de até 3º grau.</p>` : "");
     }
     talentos() {
       const { st: st2, M: M3 } = this, n3 = Math.max(M3.vagas.talentos, st2.talentos.length);
-      return this.titulo("O que só você faz?", "Um talento que dá outras escolhas, como Almejando Alto, abre a janela delas na hora.") + `<h3>Talentos <small>${st2.talentos.length} de ${M3.vagas.talentos}</small></h3><div class="hlc-vagas">${Array.from({ length: n3 }, (_3, i2) => {
+      return this.titulo("O que só você faz?", "Um talento que dá outras escolhas, como Almejando Alto, abre a janela delas na hora.") + `<h3>Talentos <small>${st2.talentos.length} de ${M3.vagas.talentos}</small></h3>${M3.N > 1 ? `<p class="hlc-nota">Do nível: ${Object.entries(M3.vagas.doNivel).filter(([, q2]) => q2).map(([k2, q2]) => `${q2} de ${k2}`).join(", ")}. Os outros ${M3.vagas.livresTal} são livres. Um de Perícia pode ocupar o lugar de um Geral.</p>` : ""}<div class="hlc-vagas">${Array.from({ length: n3 }, (_3, i2) => {
         const t2 = st2.talentos[i2];
         return this.vaga("talento", i2, t2?.u, "Escolher talento", t2 ? this.trouxe(t2) || grupoDe(this.C.porUuid.get(t2.u)) : "");
       }).join("")}</div><h3>Defeitos <small>até 3; cada 2 pontos dão 1 talento. Você tem ${M3.pontos} ponto${M3.pontos === 1 ? "" : "s"}</small></h3><div class="hlc-vagas">${[0, 1, 2].map((i2) => this.vaga("defeito", i2, st2.defeitos[i2], "Escolher defeito (opcional)", st2.defeitos[i2] ? `${pontosDe(this.C.porUuid.get(st2.defeitos[i2]))} ponto(s)` : "")).join("")}</div>` + this.fixos("Você já recebe", [...M3.fixos.talentos, ...M3.fixos.defeitos]);
@@ -6506,7 +6585,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
         <div class="hlc-qt"><button type="button" data-a="devolver" data-v="${esc5(x2.uuid)}" ${n3 ? "" : "disabled"} aria-label="Devolver ${esc5(x2.nome)}">−</button><output>${n3}</output><button type="button" data-a="comprar" data-v="${esc5(x2.uuid)}" ${x2.preco && x2.preco <= c3.sobra ? "" : "disabled"} aria-label="Comprar ${esc5(x2.nome)}">+</button></div></li>`;
       };
       if (!M3.O) return this.titulo("O que você leva?") + `<p class="hlc-nota">Escolha a Origem primeiro: o dinheiro vem dela.</p>`;
-      return this.titulo("O que você leva?", "Compre com o dinheiro da Origem. O que sobrar vai para a ficha. Comprar é opcional.") + `<div class="hlc-caixa ${c3.sobra < 0 ? "is-devendo" : ""}"><span><small>${c3.base ? "Dinheiro (Origem e ficha)" : "Dinheiro da Origem"}</small><b>${y2(c3.base + c3.dinheiro)}</b></span><span><small>Gasto</small><b>${y2(c3.gasto)}</b></span><span><small>Sobra</small><b>${y2(c3.sobra)}</b></span></div>
+      return this.titulo("O que você leva?", (M3.N > 1 ? "Compre com o dinheiro da Origem e do nível." : "Compre com o dinheiro da Origem.") + " O que sobrar vai para a ficha. Comprar é opcional.") + `<div class="hlc-caixa ${c3.sobra < 0 ? "is-devendo" : ""}"><span><small>${c3.base ? "Dinheiro (Origem e ficha)" : M3.N > 1 ? "Dinheiro (Origem e nível)" : "Dinheiro da Origem"}</small><b>${y2(c3.base + c3.dinheiro)}</b></span><span><small>Gasto</small><b>${y2(c3.gasto)}</b></span><span><small>Sobra</small><b>${y2(c3.sobra)}</b></span></div>
       <label class="hlc-campo">Procurar item<input type="search" data-busca value="${esc5(this.busca)}" autocomplete="off" placeholder="Nome do item"></label>
       <div class="hlc-chips">${["", "meus", ...loja.cats].map((k2) => `<button type="button" data-a="filtro" data-v="${esc5(k2)}" aria-pressed="${this.filtro === k2}">${k2 === "" ? "Todos" : k2 === "meus" ? "Na mochila" : esc5(k2)}</button>`).join("")}</div>
       <ul class="hlc-loja">${loja.itens.map(linha).join("")}</ul><p class="hlc-nota hlc-loja__vazia" hidden>Nada aqui com esse nome ou filtro.</p>`;
@@ -6542,6 +6621,31 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
         case "ir":
           this.passo = Math.clamp(Number(v2), 0, PASSOS.length - 1);
           return this.pintar(true);
+        case "nivel": {
+          const n3 = Number(v2);
+          st2.nivel = n3;
+          st2.hb = st2.hb.slice(0, Math.max(2, niveisHb(st2.cat, n3).length));
+          st2.perNivel = st2.perNivel.slice(0, Math.floor((n3 - 1) / 2));
+          st2.aum = Object.fromEntries(Object.entries(st2.aum).filter(([l2]) => n3 >= Number(l2)));
+          if (n3 < 2) st2.subclasse = null;
+          if (n3 < 9) st2.metodosAv = [];
+          break;
+        }
+        case "subclasse":
+          st2.subclasse = v2;
+          break;
+        case "aum4":
+        case "aum8": {
+          const l2 = a2.slice(3), ja = st2.aum[l2] ?? [];
+          st2.aum = { ...st2.aum, [l2]: ja.includes(v2) ? ja.filter((x2) => x2 !== v2) : [...ja, v2].slice(-2) };
+          break;
+        }
+        case "perSobe":
+          if (st2.perNivel.length < this.M.vagas.perNivel) st2.perNivel = [...st2.perNivel, v2];
+          break;
+        case "perDesce":
+          st2.perNivel = st2.perNivel.filter((_3, i2) => i2 !== Number(v2));
+          break;
         case "raca":
           if (st2.raca !== v2) Object.assign(st2, { raca: v2, variante: null, comuns: [], especificos: [], defMestre: null });
           break;
@@ -6555,7 +6659,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
           this.pintar(true);
           return;
         case "cat":
-          if (st2.cat !== v2) Object.assign(st2, { cat: v2, hb: [null, null], dominio: null, vizinha: null, perCat: [], principal: null });
+          if (st2.cat !== v2) Object.assign(st2, { cat: v2, hb: [null, null], subclasse: null, dominio: null, vizinha: null, perCat: [], principal: null });
           break;
         case "dominio":
           st2.dominio = v2;
@@ -6610,7 +6714,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
           const [k2, i2] = v2.split(":");
           if (k2 === "defMestre") st2.defMestre = null;
           else if (k2 === "hb") st2.hb[i2] = null;
-          else st2[{ metodo: "metodos", talento: "talentos", defeito: "defeitos" }[k2] ?? k2].splice(Number(i2), 1);
+          else st2[{ metodo: "metodos", metodoAv: "metodosAv", talento: "talentos", defeito: "defeitos" }[k2] ?? k2].splice(Number(i2), 1);
           break;
         }
         case "comuns":
@@ -6618,6 +6722,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
         case "defMestre":
         case "hb":
         case "metodo":
+        case "metodoAv":
         case "talento":
         case "defeito":
           await this.janela(a2, Number(v2));
@@ -6657,7 +6762,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       const tem = M3.ficha.tem;
       if (a2 === "comuns" || a2 === "especificos") {
         const esp = a2 === "especificos", l2 = C3.em(esp ? /Quimeras?\/Especificos/ : /Quimeras?\/Comuns/), atual2 = st2[a2][i2];
-        const r = await escolher({ ...base, titulo: esp ? "Traço específico" : "Traço comum", sel: atual2 ? [atual2] : [], itens: op(l2, tem, atual2, (x2) => ({ grupo: esp ? x2.pasta.split("/").pop() : "", .../^voo/i.test(x2.nome) ? { falta: ["8º nível"] } : /^telepatia/i.test(x2.nome) && st2.comuns.length + st2.especificos.length - (atual2 ? 1 : 0) < 3 ? { falta: ["4 ou mais traços"] } : {} })) });
+        const r = await escolher({ ...base, titulo: esp ? "Traço específico" : "Traço comum", sel: atual2 ? [atual2] : [], itens: op(l2, tem, atual2, (x2) => ({ grupo: esp ? x2.pasta.split("/").pop() : "", .../^voo/i.test(x2.nome) && M3.N < 8 ? { falta: ["8º nível"] } : /^telepatia/i.test(x2.nome) && st2.comuns.length + st2.especificos.length - (atual2 ? 1 : 0) < 3 ? { falta: ["4 ou mais traços"] } : {} })) });
         if (r) {
           const no = await this.no(r[0], M3.ficha);
           if (no) {
@@ -6681,6 +6786,14 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
           if (atual2) st2.metodos[i2] = r[0];
           else st2.metodos.push(...r);
         }
+      } else if (a2 === "metodoAv") {
+        const atual2 = st2.metodosAv[0], l2 = [];
+        for (const x2 of C3.em(/^Métodos de Combate Avançados\//)) {
+          const g2 = Math.max(0, ...(await tecnicasDoMetodo(C3, x2.uuid)).map((u2) => num(fromUuidSync(u2)?.system?.level)));
+          l2.push({ id: x2.uuid, nome: x2.nome, img: x2.img, html: x2.html, grupo: x2.pasta.split("/").pop(), falta: g2 > 3 ? [`${{ 4: 13, 5: 15 }[g2] ?? 17}º nível`] : [] });
+        }
+        const r = await escolher({ ...base, titulo: "Escolha 1 método avançado", sub: "Você precisa já ter um método com a mesma arma.", n: 1, min: 1, sel: atual2 ? [atual2] : [], itens: l2 });
+        if (r) st2.metodosAv = [r[0]];
       } else if (a2 === "hb") {
         const inata = i2 === 0 && M3.K?.inatas, atual2 = st2.hb[i2]?.u, f2 = this.semA("hb", i2);
         const l2 = C3.em(/Habilidades Básicas/).filter((x2) => !inata || M3.K.inatas.some((n3) => sa(n3) === sa(x2.nome)));
@@ -6843,18 +6956,20 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
   var SALVAS2 = { dex: "Reflexos", con: "Fortitude", int: "Vontade" };
   var sinal2 = (n3) => n3 < 0 ? `-${-n3}` : `+${n3}`;
   var num3 = (v2) => Number(v2) || 0;
-  function valor(v2) {
+  var nivelDe = (actor) => Math.max(1, num3(actor.system.details?.level));
+  var ehApr = (actor) => actor.items.some((i2) => i2.type === "class" && i2.system.identifier === "aprimorador");
+  function valor(v2, nv = 1) {
     if (Number.isFinite(Number(v2))) return Number(v2);
-    const e = String(v2).replace(/@details\.level/g, "1").replace(/\b(max|min|floor)\b/g, "Math.$1");
+    const e = String(v2).replace(/@details\.level|@hl\.nivel/g, String(nv)).replace(/\b(max|min|floor)\b/g, "Math.$1");
     return /^(?:\s|\d|[-+*/(),.]|Math\.(?:max|min|floor))+$/.test(e) ? Number(Function(`return (${e});`)()) : NaN;
   }
   var PV_ESPECIE = /^PV (Humano|Kiriko|Formiga)$/;
   function efeitos(actor) {
-    const soma = {}, troca = {};
+    const soma = {}, troca = {}, nv = nivelDe(actor);
     for (const i2 of actor.items) for (const e of PV_ESPECIE.test(i2.name) ? [] : i2.effects ?? []) {
       if (e.disabled || e.transfer === false) continue;
       for (const c3 of e.changes?.length ? e.changes : e.system?.changes ?? []) {
-        const v2 = valor(c3.value);
+        const v2 = valor(c3.value, nv);
         if (!Number.isFinite(v2)) continue;
         if (c3.type === "override" || c3.mode === 5) troca[c3.key] = v2;
         else soma[c3.key] = (soma[c3.key] ?? 0) + v2;
@@ -6869,15 +6984,16 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
   function ficha(actor) {
     const s2 = actor.system, E2 = efeitos(actor), M3 = actor.contas ?? {};
     const mod2 = Object.fromEntries(Object.keys(ATRIB).map((k2) => [k2, s2.abilities[k2]?.mod ?? 0]));
-    const rank = (k2) => num3(s2.skills?.[k2]?.value);
+    const nv = nivelDe(actor), grau = grauDoNivel(nv, ehApr(actor)), perc = grauDoNivel(nv, false);
+    const rank = (k2) => num3(actor.flags?.world?.prof?.skills?.[k2]) || num3(s2.skills?.[k2]?.value);
     const cria = actor.flags?.["hunter-system"]?.creation ?? {}, o2 = actor.flags?.world?.salvas?.origem ?? cria.originSave, salvaOrigem = !o2 ? null : ["int", "wis", "cha"].includes(o2) ? "int" : "con";
     const defesas = Object.fromEntries(Object.keys(SALVAS2).map((k2) => [k2, (M3.defesas?.[k2] ?? 10 + mod2[k2] + num3(CATEGORIA[cria.category]?.[k2]) + (salvaOrigem === k2 ? 1 : 0)) + E2.mais(`system.abilities.${k2}.bonuses.save`) + (k2 === "dex" ? E2.mais("system.attributes.ac.bonus") + E2.mais("system.attributes.ac.armor") : 0)]));
     const pericias2 = Object.entries(CONFIG.DND5E.skills).map(([k2, p2]) => ({
       k: k2,
       nome: p2.label,
       attr: p2.ability,
-      rank: k2 === "prc" ? Math.max(1, rank(k2)) : rank(k2),
-      total: mod2[p2.ability] + 2 * (k2 === "prc" ? Math.max(1, rank(k2)) : rank(k2)) + E2.mais(`system.skills.${k2}.bonuses.check`) + E2.mais(`system.abilities.${p2.ability}.bonuses.check`)
+      rank: k2 === "prc" ? Math.max(perc, rank(k2)) : rank(k2),
+      total: mod2[p2.ability] + 2 * (k2 === "prc" ? Math.max(perc, rank(k2)) : rank(k2)) + E2.mais(`system.skills.${k2}.bonuses.check`) + E2.mais(`system.abilities.${p2.ability}.bonuses.check`)
     })).sort((a2, b2) => a2.nome.localeCompare(b2.nome, "pt"));
     const raca = actor.items.find((i2) => i2.type === "race"), mov = raca?.system.movement ?? {};
     const todos = E2.mais("system.attributes.movement.all");
@@ -6885,6 +7001,8 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     const voo = E2.troca("system.attributes.movement.fly");
     const pv = M3.pv != null ? M3.pv + E2.mais("system.attributes.hp.bonuses.overall") + E2.mais("system.attributes.hp.max") : null;
     return {
+      nivel: nv,
+      grau,
       mod: mod2,
       defesas,
       pericias: pericias2,
@@ -6914,23 +7032,23 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       const at2 = dita && dita !== "dex" && dita !== "none" ? dita : distancia ? "des" : fin || dita === "dex" ? F2.mod.des > F2.mod.str ? "des" : "str" : "str";
       const m2 = F2.mod[at2] ?? 0, md = fogo ? 0 : !distancia && fin && at2 === "des" ? F2.mod.str ?? 0 : m2, lado = distancia ? "distancia" : "corpo";
       const b2 = sys.damage?.base ?? {}, extra = Number(b2.bonus) || 0;
-      let dano = b2.custom?.enabled && b2.custom.formula ? b2.custom.formula.replaceAll("@mod", String(md)).replaceAll("@hl.nivel", "1") : b2.number && b2.denomination ? `${b2.number}d${b2.denomination}` : "";
+      let dano = b2.custom?.enabled && b2.custom.formula ? b2.custom.formula.replaceAll("@mod", String(md)).replaceAll("@hl.nivel", String(F2.nivel)) : b2.number && b2.denomination ? `${b2.number}d${b2.denomination}` : "";
       if (dano.includes("@scale")) {
         const k2 = chaveDe(i2.name), g2 = actor.items.find((x2) => x2.flags?.world?.golpeDesarmado)?.system.damage?.base;
         dano = k2 && ARMAS[k2].d || (g2?.number && g2.denomination ? `${g2.number}d${g2.denomination}` : "1d4");
       }
       if (dano === "max(1, 1 + " + md + ")") dano = String(Math.max(1, 1 + md));
       else {
-        dano = dano.replace("1d(min(12, 4 + 2*floor(1/2)))", "1d4");
+        dano = dano.replace(`1d(min(12, 4 + 2*floor(${F2.nivel}/2)))`, `1d${Math.min(12, 4 + 2 * Math.floor(F2.nivel / 2))}`);
         if (dano) dano = comMod(dano, (i2.flags?.world?.golpeDesarmado ? md : /@mod/.test(b2.custom?.formula ?? "") ? 0 : md) + extra + F2.bonusDano[lado] + (Number(sys.magicalBonus) || 0));
       }
-      return { nome: i2.name, ataque: m2 + 2 + F2.bonusAtaque[lado] + (Number(sys.magicalBonus) || 0) + (Number(act?.attack?.bonus) || 0), dano, tipo: tiposDe(b2.types), atributo: ATRIB[at2] };
+      return { nome: i2.name, ataque: m2 + 2 * F2.grau + F2.bonusAtaque[lado] + (Number(sys.magicalBonus) || 0) + (Number(act?.attack?.bonus) || 0), dano, tipo: tiposDe(b2.types), atributo: ATRIB[at2] };
     });
   }
   function formula(f2, F2) {
     if (!f2) return null;
     const rank = (k2) => F2.pericias.find((p2) => p2.k === k2)?.rank ?? 0;
-    const e = String(f2).replace(/@abilities\.(\w+)\.mod/g, (_3, k2) => `(${F2.mod[k2] ?? 0})`).replace(/@hl\.per\.(\w+)/g, (_3, k2) => `(${rank(k2)})`).replace(/@hl\.(armas|tecnica|defesa)/g, "1").replace(/@hl\.nivel/g, "1").replace(/\b(max|min|floor)\b/g, "Math.$1");
+    const e = String(f2).replace(/@abilities\.(\w+)\.mod/g, (_3, k2) => `(${F2.mod[k2] ?? 0})`).replace(/@hl\.per\.(\w+)/g, (_3, k2) => `(${rank(k2)})`).replace(/@hl\.(armas|tecnica|defesa)/g, String(F2.grau)).replace(/@hl\.nivel/g, String(F2.nivel)).replace(/\b(max|min|floor)\b/g, "Math.$1");
     if (!/^(?:\s|\d|[-+*/(),.]|Math\.(?:max|min|floor))+$/.test(e)) return null;
     const v2 = Function(`return (${e});`)();
     return Number.isFinite(v2) ? v2 : null;
@@ -6947,7 +7065,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     for (const a2 of acts) {
       if (a2.type === "attack") {
         const dita = a2.attack?.ability, k2 = dita === "dex" ? "des" : dita && dita !== "spellcasting" ? dita : a2.attack?.type?.value === "ranged" ? "des" : a2.attack?.type?.value === "melee" ? "str" : F2.mod.des > F2.mod.str ? "des" : "str";
-        partes.push(`ataque ${sinal2((F2.mod[k2] ?? 0) + 2)}`);
+        partes.push(`ataque ${sinal2((F2.mod[k2] ?? 0) + 2 * F2.grau)}`);
       }
       if (a2.type === "save") {
         const cd = formula(a2.save?.dc?.formula, F2) ?? (a2.save?.dc?.calculation ? F2.cd : null);
@@ -7136,7 +7254,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
         auraActive: true
       },
       bastion: { name: "", description: "" },
-      details: { biography: { value: "", public: "" }, alignment: "", ideal: "", bond: "", flaw: "", race: s2.details.race ?? "", background: s2.details.background ?? "", originalClass: s2.details.originalClass ?? "", xp: { value: 0 }, appearance: "", trait: "", eyes: "", height: "", hair: "", weight: "", gender: "", skin: "", age: "" },
+      details: { biography: { value: "", public: "" }, alignment: "", ideal: "", bond: "", flaw: "", race: s2.details.race ?? "", background: s2.details.background ?? "", originalClass: s2.details.originalClass ?? "", xp: { value: s2.details.xp?.value ?? 0 }, appearance: "", trait: "", eyes: "", height: "", hair: "", weight: "", gender: "", skin: "", age: "" },
       traits: { size: "med", di: dano(), dr: dano(), dv: dano(), dm: { amount: {}, bypasses: [] }, ci: dano(), languages: { value: [], custom: "", communication: {} }, weaponProf: { value: [], custom: "", mastery: { value: [], bonus: [] } }, armorProf: { value: [], custom: "" } },
       resources: { primary: recurso(), secondary: recurso(), tertiary: recurso() },
       energy: { max: 0, total: 0, generated: 0, bonuses: { temp: 0, generatedEnergy: 0 }, intensiveTraining: { maxEnergy: 0, generatedEnergy: 0, cursePoints: 0 }, generation: { baseMultiplier: 2, turnMultiplier: 1, bonusFlat: 0 }, restrictions: { quarter: false, half: false, flat: 0 } },
@@ -63715,7 +63833,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       cor(NA_PLACA);
       titulo(8);
       doc.text("NÍVEL", X1 - 10.5, 12, { align: "center" });
-      campo("nivel", "1", X1 - 10.5, 23.3, 14, { tam: 30, fam: "bs", c: NA_PLACA, alinhar: "center" });
+      campo("nivel", String(F2.nivel), X1 - 10.5, 23.3, 14, { tam: 30, fam: "bs", c: NA_PLACA, alinhar: "center" });
       traco(LINHA, 0.4);
       doc.line(X0, 46, X1, 46);
     };
@@ -63836,8 +63954,8 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     cor(mix(lilas, 0.7, INK));
     doc.text("/", sx2 + sw * 0.325, sy2 + 25, { align: "center" });
     campo("aura_atual", "", sx2 + sw * 0.325 - 1.6, sy2 + 25, 9, { tam: 13, fam: "bs", c: FORTE, alinhar: "right" });
-    campo("aura_total", "", sx2 + sw * 0.325 + 1.6, sy2 + 25, 9, { tam: 13, fam: "bs", c: FORTE });
-    campo("aura_gerado", "", sx2 + sw * 0.675, sy2 + 25, 14, { tam: 14, fam: "bs", c: FORTE, alinhar: "center" });
+    campo("aura_total", classe && !/sem categoria/i.test(classe.name) ? String(20 * F2.nivel) : "", sx2 + sw * 0.325 + 1.6, sy2 + 25, 9, { tam: 13, fam: "bs", c: FORTE });
+    campo("aura_gerado", classe && !/sem categoria/i.test(classe.name) ? String(2 * F2.nivel) : "", sx2 + sw * 0.675, sy2 + 25, 14, { tam: 14, fam: "bs", c: FORTE, alinhar: "center" });
     sy2 += 35.5;
     const quadro = (x2, y3, w2, nome2, valor2, c3) => {
       pinta(c3);
@@ -63923,7 +64041,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     doc.circle(prof[0], prof[1], 28 * k2, "F");
     pinta(T3.MIOLO);
     doc.circle(prof[0], prof[1], 21 * k2, "F");
-    campo("proficiencia", "+2", prof[0], prof[1] + 1.5, 7.6, { tam: 12, fam: "bs", c: FORTE, alinhar: "center" });
+    campo("proficiencia", `+${2 * F2.grau}`, prof[0], prof[1] + 1.5, 7.6, { tam: 12, fam: "bs", c: FORTE, alinhar: "center" });
     const cx2 = 141, cw = X1 - cx2;
     let y2 = rotulo("Defesas", cx2, 50, NEN, 11);
     for (const [a2, nome2] of Object.entries(SALVAS2)) {
@@ -63946,7 +64064,7 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
     const cartoes = [
       ["Categoria de Nen", dominio?.name || categoria2 || "Sem Nen", NEN],
       ["Estilo de luta", nomes(actor.items.filter((i2) => sec(i2) === "jj-methods")), QUENTE],
-      ["Classe", classe?.name, OURO],
+      ["Classe", [classe?.name, item("subclass")?.name].filter(Boolean).join(" · "), OURO],
       ["Classe Hunter", nomes(actor.items.filter((i2) => i2.type === "feat" && /^hunter\s/i.test(i2.name))), OURO],
       ["Espécie", especie, OURO],
       ["Origem", origem?.name, OURO]
@@ -64390,10 +64508,10 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
   function inicio() {
     atual = null;
     const rascunho = ler(RASCUNHO);
-    tela().innerHTML = `<header class="capa"><p>Hunter Legacy V4</p><h1>Criador de personagem</h1><p>Monte o seu Hunter de 1º nível em 9 passos. No fim, baixe a ficha em PDF ou o arquivo para importar no Foundry.</p>
+    tela().innerHTML = `<header class="capa"><p>Hunter Legacy V4</p><h1>Criador de personagem</h1><p>Escolha o nível, do 1º ao 10º, e monte o seu Hunter em 9 passos. No fim, baixe a ficha em PDF ou o arquivo para importar no Foundry.</p>
     <button type="button" class="hlc-bt grande" data-a="novo">${rascunho?.raca ? "Continuar a criação" : "Criar personagem"}</button>${rascunho?.raca ? `<button type="button" class="hlc-bt hlc-bt--fraco" data-a="zerar">Começar outro do zero</button>` : ""}</header>
     ${fichas.length ? `<section class="salvas"><h2>Fichas prontas neste aparelho</h2><ul>${fichas.map((f2, i2) => `<li><button type="button" class="nome" data-a="ver" data-v="${i2}"><img src="${esc6(retrato(f2.source.img))}" alt=""><span><b>${esc6(f2.source.name)}</b><small>${esc6(f2.items.filter((x2) => ["race", "background", "class"].includes(x2.type)).map((x2) => x2.name).join(" · "))}</small></span></button>
-      <span class="acoes"><button type="button" class="hlc-bt" data-a="pdf" data-v="${i2}">PDF escuro</button><button type="button" class="hlc-bt" data-a="pdf-claro" data-v="${i2}">PDF claro</button><button type="button" class="hlc-bt" data-a="foundry" data-v="${i2}">Foundry</button><button type="button" class="hlc-bt hlc-bt--fraco" data-a="apagar" data-v="${i2}">Apagar</button></span></li>`).join("")}</ul></section>` : ""}<p class="credito">Alguns desenhos de itens: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (Delapouite, Lorc, Skoll e sbed), CC BY 3.0.</p>`;
+      <span class="acoes"><button type="button" class="hlc-bt" data-a="pdf" data-v="${i2}">PDF escuro</button><button type="button" class="hlc-bt" data-a="pdf-claro" data-v="${i2}">PDF claro</button><button type="button" class="hlc-bt" data-a="foundry" data-v="${i2}">Foundry</button><a class="hlc-bt" href="hatsu/?ficha=${i2}">Hatsu</a><button type="button" class="hlc-bt hlc-bt--fraco" data-a="apagar" data-v="${i2}">Apagar</button></span></li>`).join("")}</ul></section>` : ""}<p class="credito">Alguns desenhos de itens: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (Delapouite, Lorc, Skoll e sbed), CC BY 3.0.</p>`;
   }
   function resultado(actor) {
     atual = actor;
@@ -64407,13 +64525,13 @@ body { margin: 0; min-height: 100vh; color: #fff; font: 500 17px/1.45 var(--hn-f
       return g2("Ataques", armas) + g2("Equipamento", outros);
     };
     const feats = (s2) => actor.items.filter((i2) => i2.type === "feat" && i2.flags["hunter-system"]?.featureSection === s2).map((i2) => i2.name);
-    tela().innerHTML = `<header class="capa capa--ficha"><img src="${esc6(retrato(actor.img))}" alt=""><div><p>Ficha pronta</p><h1>${esc6(actor.name)}</h1><p>${esc6([...linha("race"), ...linha("background"), ...linha("class")].join(" · "))}</p></div></header>
+    tela().innerHTML = `<header class="capa capa--ficha"><img src="${esc6(retrato(actor.img))}" alt=""><div><p>Ficha pronta</p><h1>${esc6(actor.name)}</h1><p>${esc6([`${F2.nivel}º nível`, ...linha("race"), ...linha("background"), ...linha("class")].join(" · "))}</p></div></header>
     ${semGuardar ? `<p class="alerta">Este navegador não deixou guardar a ficha. Baixe os arquivos antes de fechar a página.</p>` : ""}
     ${falta.length ? `<div class="alerta"><p>Falta uma escolha: ${esc6(falta.map((i2) => i2.name).join(", "))}.</p><button type="button" class="hlc-bt" data-a="escolher">Escolher agora</button></div>` : ""}
     ${(actor.flags.world?.p2pendente ?? []).length ? `<div class="alerta">${actor.flags.world.p2pendente.map((t2) => `<p>${esc6(t2)}</p>`).join("")}</div>` : ""}
-    <div class="baixar"><button type="button" class="hlc-bt grande" data-a="pdf">Baixar PDF escuro</button><button type="button" class="hlc-bt grande" data-a="pdf-claro">Baixar PDF claro (imprimir)</button><button type="button" class="hlc-bt grande" data-a="foundry">Baixar arquivo do Foundry</button></div>
+    <div class="baixar"><button type="button" class="hlc-bt grande" data-a="pdf">Baixar PDF escuro</button><button type="button" class="hlc-bt grande" data-a="pdf-claro">Baixar PDF claro (imprimir)</button><button type="button" class="hlc-bt grande" data-a="foundry">Baixar arquivo do Foundry</button><a class="hlc-bt grande" href="hatsu/?ficha=${actor.guardada ?? 0}">${actor.items.some((i2) => i2.flags["hunter-system"]?.hatsu) ? "Trocar o Hatsu" : "Criar ou importar Hatsu"}</a></div>
     <section class="como"><h2>Como colocar no Foundry</h2><ol><li>Na aba <b>Atores</b>, crie um ator novo do tipo <b>Personagem</b> (vazio). Se a criação de personagem abrir, feche.</li><li>Clique com o botão direito nele e escolha <b>Importar Dados</b>.</li><li>Selecione o arquivo <b>.json</b> baixado aqui.</li></ol><p>Use no mundo com o sistema hunter-system e o módulo Hunter Legancy V4 ativos.${separar(actor.img).caminho && separar(actor.img).caminho !== "icons/svg/mystery-man.svg" ? "" : " Depois de importar, escolha o retrato e o token na ficha."}</p></section>
-    <section class="resumo"><div class="numeros">${Object.entries(ATRIB).map(([k2, v2]) => n3(v2, sinal2(F2.mod[k2]))).join("")}</div><div class="numeros">${Object.entries(SALVAS2).map(([k2, v2]) => n3(v2, F2.defesas[k2])).join("")}${n3("PV", F2.pv)}${n3("PVE", F2.pve)}${n3("Estamina", F2.estamina)}${n3("CD do Nen", F2.cd)}${n3("Dinheiro", `¥ ${F2.yen.toLocaleString("pt-BR")}`)}</div>
+    <section class="resumo"><div class="numeros">${Object.entries(ATRIB).map(([k2, v2]) => n3(v2, sinal2(F2.mod[k2]))).join("")}</div><div class="numeros">${Object.entries(SALVAS2).map(([k2, v2]) => n3(v2, F2.defesas[k2])).join("")}${n3("PV", F2.pv)}${n3("PVE", F2.pve)}${n3("Estamina", F2.estamina)}${n3("CD do Nen", F2.cd)}${n3("Aura", linha("class").some((x2) => x2 !== "Sem Categoria") ? 20 * F2.nivel : null)}${n3("Dinheiro", `¥ ${F2.yen.toLocaleString("pt-BR")}`)}</div>
       ${lista2("Perícias treinadas", F2.pericias.filter((p2) => p2.rank > 0).map((p2) => `${p2.nome} ${sinal2(p2.total)}`))}${galeria(actor, F2)}${lista2("Técnicas", linha("spell"))}${lista2("Habilidades Básicas", feats("jj-basic"))}${lista2("Métodos de Combate", feats("jj-methods"))}${lista2("Talentos", feats("jj-talents"))}${lista2("Defeitos", feats("jj-flaws"))}</section>
     <p class="voltar"><button type="button" class="hlc-bt hlc-bt--fraco" data-a="inicio">Voltar ao começo</button></p>`;
     window.scrollTo(0, 0);
